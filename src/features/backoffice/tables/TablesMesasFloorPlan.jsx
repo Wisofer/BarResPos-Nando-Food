@@ -23,6 +23,7 @@ export function TablesMesasFloorPlan({
   isFullscreen = false,
   isEditingPlano = false,
   onRegisterReorganizar,
+  onPositionsChange,
 }) {
   const [positions, setPositions] = useState(() => readMesaPlanoPositions());
   const [selectedMesaId, setSelectedMesaId] = useState(null);
@@ -37,9 +38,12 @@ export function TablesMesasFloorPlan({
     setPositions((prev) => {
       const merged = buildPlanoPositionsWithDefaults(tablesRef.current, prev);
       writeMesaPlanoPositions(merged);
+      if (typeof onPositionsChange === "function") {
+        onPositionsChange(merged);
+      }
       return merged;
     });
-  }, [tableIdsKey]);
+  }, [tableIdsKey, onPositionsChange]);
 
   // Registra la función reorganizar para que el padre (TablesView) pueda llamarla desde la barra superior
   useEffect(() => {
@@ -48,9 +52,12 @@ export function TablesMesasFloorPlan({
         const fresh = buildPlanoPositionsWithDefaults(tablesRef.current, {});
         writeMesaPlanoPositions(fresh);
         setPositions(fresh);
+        if (typeof onPositionsChange === "function") {
+          onPositionsChange(fresh);
+        }
       });
     }
-  }, [onRegisterReorganizar]);
+  }, [onRegisterReorganizar, onPositionsChange]);
 
   const onDragStop = useCallback((mesaId, x, y) => {
     const id = String(mesaId);
@@ -58,9 +65,12 @@ export function TablesMesasFloorPlan({
       const cur = prev[id] ?? { x: 0, y: 0, s: 1 };
       const next = { ...prev, [id]: { ...cur, x, y } };
       writeMesaPlanoPositions(next);
+      if (typeof onPositionsChange === "function") {
+        onPositionsChange(next);
+      }
       return next;
     });
-  }, []);
+  }, [onPositionsChange]);
 
   const onScaleCommit = useCallback((mesaId, s) => {
     const id = String(mesaId);
@@ -68,9 +78,12 @@ export function TablesMesasFloorPlan({
       const cur = prev[id] ?? { x: 0, y: 0, s: 1 };
       const next = { ...prev, [id]: { ...cur, s: clampPlanoMesaScale(s) } };
       writeMesaPlanoPositions(next);
+      if (typeof onPositionsChange === "function") {
+        onPositionsChange(next);
+      }
       return next;
     });
-  }, []);
+  }, [onPositionsChange]);
 
   const planContentSize = useMemo(() => {
     const pad = 48;

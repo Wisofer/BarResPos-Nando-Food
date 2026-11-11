@@ -109,7 +109,7 @@ export default function CostosSubMenu({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {catRecipes.map((rec) => {
             const calc = calculateRecipeSheet(rec, porcentajesInfo);
             const activeIngredients = (rec.ingredients || []).filter(
@@ -117,29 +117,25 @@ export default function CostosSubMenu({
             );
             const price30 = calc?.scenarios?.[0]?.price || 0;
             const isMenuOpen = openMenuRecipeId === rec.id;
+            const recipeIllustration = 'assets/images/minimalist-restaurant-recipe-icon.png';
 
             return (
-              <div
+              <article
                 key={rec.id}
                 onClick={() => onSelectRecipe(rec.id, category.id)}
-                className="group relative rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex flex-col justify-between"
+                className="group relative rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
               >
-                {/* Fila Superior: Icono + Nombre + Menú 3 Puntitos (⋮) */}
+                {/* Fila Superior: Nombre + Ingredientes + Menú 3 Puntitos (⋮) */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-10 w-10 rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
-                      <Utensils size={17} />
-                    </div>
-                    <div className="min-w-0">
-                      <h3 className="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
-                        {rec.displayName || rec.sheetName}
-                      </h3>
-                      <p className="text-xs text-slate-400 font-medium mt-0.5">
-                        {activeIngredients.length > 0
-                          ? `${activeIngredients.length} ingredientes`
-                          : 'Plantilla vacía'}
-                      </p>
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-800 group-hover:text-indigo-600 transition-colors leading-snug line-clamp-1">
+                      {rec.displayName || rec.sheetName}
+                    </h3>
+                    <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[11px]">
+                      {activeIngredients.length > 0
+                        ? `${activeIngredients.length} ingredientes`
+                        : 'Plantilla vacía'}
+                    </span>
                   </div>
 
                   {/* Botón de 3 puntitos (⋮) */}
@@ -182,8 +178,17 @@ export default function CostosSubMenu({
                   </div>
                 </div>
 
+                {/* Centro: Ilustración Minimalista */}
+                <div className="my-2 flex items-center justify-center rounded-xl bg-slate-50/70 group-hover:bg-indigo-50/40 py-2.5 transition-colors">
+                  <img
+                    src={recipeIllustration}
+                    alt={rec.displayName || rec.sheetName}
+                    className="h-22 w-22 object-contain group-hover:scale-105 transition-transform duration-200"
+                  />
+                </div>
+
                 {/* Pie Limpio: Costo Real y PVP */}
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                   <div>
                     <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Costo Real
@@ -206,7 +211,7 @@ export default function CostosSubMenu({
                     </span>
                   </div>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

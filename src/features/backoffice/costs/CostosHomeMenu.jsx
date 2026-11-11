@@ -3,10 +3,6 @@ import {
   Search,
   Plus,
   FolderPlus,
-  Utensils,
-  CupSoda,
-  Sparkles,
-  ChevronRight,
   Pencil,
   Trash2,
   Layers,
@@ -167,25 +163,6 @@ export default function CostosHomeMenu({
         })
       : [];
 
-  const getCategoryIcon = (type) => {
-    if (type === 'drink') {
-      return {
-        icon: <CupSoda size={20} className="text-emerald-600" />,
-        bg: 'bg-emerald-50 border-emerald-100 group-hover:bg-emerald-100/70',
-      };
-    }
-    if (type === 'extra') {
-      return {
-        icon: <Sparkles size={20} className="text-amber-600" />,
-        bg: 'bg-amber-50 border-amber-100 group-hover:bg-amber-100/70',
-      };
-    }
-    return {
-      icon: <Utensils size={20} className="text-indigo-600" />,
-      bg: 'bg-indigo-50 border-indigo-100 group-hover:bg-indigo-100/70',
-    };
-  };
-
   const handleCategoryCardClick = (cat, catRecipes) => {
     // Si tiene exactamente 1 receta (como Alitas, Nachos, Salchipapas), entra directo a la ficha de ese plato
     if (catRecipes.length === 1) {
@@ -292,122 +269,106 @@ export default function CostosHomeMenu({
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
           {filteredCategories.map((cat) => {
-            const theme = getCategoryIcon(cat.type);
             const catRecipes = (cat.recipeIds || [])
               .map((rid) => recipes[rid])
               .filter(Boolean);
             const isMenuOpen = openMenuCatId === cat.id;
-
-            // Resumen limpio de 1 sola línea (ej. "Res · Pollo · Nando")
-            const dishNamesPreview =
-              catRecipes.length > 0
-                ? catRecipes
-                    .slice(0, 3)
-                    .map((r) => r.displayName || r.sheetName)
-                    .join(' · ') + (catRecipes.length > 3 ? ` +${catRecipes.length - 3}` : '')
-                : 'Sin platos todavía';
+            const recipeIllustration = 'assets/images/minimalist-restaurant-recipe-icon.png';
 
             return (
-              <div
+              <article
                 key={cat.id}
                 onClick={() => handleCategoryCardClick(cat, catRecipes)}
-                className="group relative rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:shadow-md hover:border-indigo-300 transition-all cursor-pointer flex items-center justify-between gap-3"
+                className="group relative rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs hover:-translate-y-0.5 hover:shadow-md hover:border-indigo-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
               >
-                {/* Izquierda: Icono + Nombre + Subtítulo limpio */}
-                <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                  <div
-                    className={`h-11 w-11 rounded-xl border ${theme.bg} flex items-center justify-center shrink-0 transition-colors`}
-                  >
-                    {theme.icon}
-                  </div>
-
+                {/* Fila Superior: Título + Contador + Botón de 3 Puntitos (⋮) */}
+                <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-extrabold text-slate-800 group-hover:text-indigo-600 transition-colors truncate">
-                        {cat.name}
-                      </h3>
-                    </div>
-                    <p className="text-xs text-slate-400 font-medium truncate mt-0.5">
-                      {dishNamesPreview}
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-bold text-[11px]">
-                        {catRecipes.length} {catRecipes.length === 1 ? 'plato' : 'platos'}
-                      </span>
-                      <span className="text-[11px] font-bold text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center">
-                        Abrir <ChevronRight size={12} />
-                      </span>
-                    </div>
+                    <h3 className="text-sm sm:text-[15px] font-extrabold text-slate-800 group-hover:text-indigo-600 transition-colors leading-snug line-clamp-1">
+                      {cat.name}
+                    </h3>
+                    <span className="mt-1 inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50/80 text-indigo-700 font-bold text-[11px]">
+                      {catRecipes.length} {catRecipes.length === 1 ? 'plato' : 'platos'}
+                    </span>
+                  </div>
+
+                  {/* Derecha: Botón de 3 Puntitos (⋮) */}
+                  <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <button
+                      type="button"
+                      onClick={() => setOpenMenuCatId(isMenuOpen ? null : cat.id)}
+                      title="Opciones de categoría"
+                      className={`h-8 w-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
+                        isMenuOpen
+                          ? 'bg-slate-100 text-slate-900'
+                          : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
+                      }`}
+                    >
+                      <MoreVertical size={17} />
+                    </button>
+
+                    {/* Menú Desplegable de los 3 Puntitos */}
+                    {isMenuOpen && (
+                      <div className="absolute right-0 top-9 z-30 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
+                        <button
+                          type="button"
+                          onClick={(e) => openNewRecipeModal(cat, e)}
+                          className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Plus size={14} className="text-indigo-600" />
+                          Agregar plato aquí
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuCatId(null);
+                            onOpenSubmenu(cat.id);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <FolderOpen size={14} className="text-slate-400" />
+                          Ver lista de platos ({catRecipes.length})
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => openEditCategoryModal(cat, e)}
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Pencil size={14} className="text-slate-400" />
+                          Editar categoría
+                        </button>
+
+                        <div className="my-1 border-t border-slate-100" />
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuCatId(null);
+                            onDeleteCategory(cat.id, cat.name);
+                          }}
+                          className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
+                        >
+                          <Trash2 size={14} />
+                          Eliminar categoría
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                {/* Derecha: Botón de 3 Puntitos (⋮) */}
-                <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    onClick={() => setOpenMenuCatId(isMenuOpen ? null : cat.id)}
-                    title="Opciones de categoría"
-                    className={`h-8 w-8 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-                      isMenuOpen
-                        ? 'bg-slate-100 text-slate-900'
-                        : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <MoreVertical size={17} />
-                  </button>
-
-                  {/* Menú Desplegable de los 3 Puntitos */}
-                  {isMenuOpen && (
-                    <div className="absolute right-0 top-9 z-30 w-52 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl">
-                      <button
-                        type="button"
-                        onClick={(e) => openNewRecipeModal(cat, e)}
-                        className="w-full px-3.5 py-2 text-left text-xs font-bold text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <Plus size={14} className="text-indigo-600" />
-                        Agregar plato aquí
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuCatId(null);
-                          onOpenSubmenu(cat.id);
-                        }}
-                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <FolderOpen size={14} className="text-slate-400" />
-                        Ver lista de platos ({catRecipes.length})
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={(e) => openEditCategoryModal(cat, e)}
-                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <Pencil size={14} className="text-slate-400" />
-                        Editar categoría
-                      </button>
-
-                      <div className="my-1 border-t border-slate-100" />
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenMenuCatId(null);
-                          onDeleteCategory(cat.id, cat.name);
-                        }}
-                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors cursor-pointer"
-                      >
-                        <Trash2 size={14} />
-                        Eliminar categoría
-                      </button>
-                    </div>
-                  )}
+                {/* Centro: Ilustración Minimalista de Comidas y Recetas */}
+                <div className="mt-2 flex items-center justify-center rounded-xl bg-slate-50/70 group-hover:bg-indigo-50/40 py-3 transition-colors">
+                  <img
+                    src={recipeIllustration}
+                    alt={cat.name}
+                    className="h-24 w-24 object-contain group-hover:scale-105 transition-transform duration-200"
+                  />
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

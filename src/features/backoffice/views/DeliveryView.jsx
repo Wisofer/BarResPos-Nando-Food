@@ -846,13 +846,7 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
 
           await printKitchenTicketAfterEnviarCocina(data, snackbar);
 
-          const fresh = await backofficeApi.getDeliveryPedido(pid);
-          if (!mountedRef.current) return;
-          if (fresh) {
-            // applyPedidoDetail sincroniza TODO: estado, cart con lineIds "b-123"
-            // y estado "En Preparación" → activa el candado 🔒 en items enviados
-            applyPedidoDetail(fresh);
-          }
+          closeDeliveryBuilderToList();
           await loadDeliveryList();
         },
       );

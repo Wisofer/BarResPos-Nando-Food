@@ -72,6 +72,11 @@ import {
   mesaEsReservada,
   normalizeMesaEstado,
 } from "../tables/mesaVisual.js";
+import {
+  MESA_PLANO_CONFIG_KEY,
+  parseMesaPlanoConfig,
+  writeMesaPlanoPositions,
+} from "../utils/mesaPlanoLayout.js";
 import { TablesMesasFloorPlan } from "../tables/TablesMesasFloorPlan.jsx";
 import { TablesMesasStatsBar } from "../tables/TablesMesasStatsBar.jsx";
 import { TablesMesasZonesGrid } from "../tables/TablesMesasZonesGrid.jsx";
@@ -173,8 +178,33 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const [planoFullScreen, setPlanoFullScreen] = useState(false);
   const [isEditingPlano, setIsEditingPlano] = useState(false);
   const reorganizarPlanoRef = useRef(() => {});
+  const latestPlanoPositionsRef = useRef(null);
   const isAdmin = isAdminUser(user);
   const isCajeroOrAdmin = isAdmin || isCajeroUser(user);
+
+  const toggleEditingPlano = useCallback(async () => {
+    setIsEditingPlano((prev) => {
+      const willLock = prev; // si estaba en true (editando), ahora se bloqueará (guardar)
+      if (willLock && latestPlanoPositionsRef.current) {
+        const positionsToSave = latestPlanoPositionsRef.current;
+        const jsonStr = JSON.stringify(positionsToSave);
+        backofficeApi
+          .upsertConfiguracion(
+            MESA_PLANO_CONFIG_KEY,
+            jsonStr,
+            "Distribución y coordenadas del plano 2D de mesas del restaurante"
+          )
+          .then(() => {
+            snackbar.success("Distribución del plano de mesas guardada en el servidor.");
+          })
+          .catch((err) => {
+            console.error("Error al guardar plano de mesas:", err);
+            snackbar.info("Plano guardado localmente (servidor no disponible).");
+          });
+      }
+      return !prev;
+    });
+  }, [snackbar]);
 
   const syncCajaEstado = useCallback(async () => {
     try {
@@ -209,7 +239,12 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const loadTables = async () => {
     const data = await backofficeApi.listMesas({ page: 1, pageSize: PAGINATION.LIST_LARGE });
     const items = data?.items || [];
-    setTables(Array.isArray(items) ? items.map(mapTable) : []);
+    const mapped = (Array.isArray(items) ? items.map(mapTable) : []).sort((a, b) => {
+      const z = String(a.zone || "").localeCompare(String(b.zone || ""), "es", { numeric: true });
+      if (z !== 0) return z;
+      return String(a.displayId || "").localeCompare(String(b.displayId || ""), "es", { numeric: true });
+    });
+    setTables(mapped);
   };
 
   useEffect(() => {
@@ -235,6 +270,14 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         const list = Array.isArray(config) ? config : config?.items || [];
         const hasZonas = list.find(cfg => String(cfg?.clave ?? cfg?.Clave ?? "") === "Mesas:HabilitarVistaZonas");
         const hasPlano = list.find(cfg => String(cfg?.clave ?? cfg?.Clave ?? "") === "Mesas:HabilitarVistaPlano");
+        const planoDistribucion = list.find(cfg => String(cfg?.clave ?? cfg?.Clave ?? "") === MESA_PLANO_CONFIG_KEY);
+        if (planoDistribucion) {
+          const val = planoDistribucion.valor ?? planoDistribucion.Valor;
+          const parsed = parseMesaPlanoConfig(val);
+          if (parsed && Object.keys(parsed).length > 0) {
+            writeMesaPlanoPositions(parsed);
+          }
+        }
         const ez = hasZonas ? hasZonas.valor !== "false" && hasZonas.Valor !== "false" : true;
         const ep = hasPlano ? hasPlano.valor !== "false" && hasPlano.Valor !== "false" : true;
         setEnableVistaZonas(ez);
@@ -543,7 +586,14 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       if (!grouped.has(zone)) grouped.set(zone, []);
       grouped.get(zone).push(t);
     });
-    return Array.from(grouped.entries()).map(([name, items]) => ({ name, items }));
+    return Array.from(grouped.entries())
+      .sort(([a], [b]) => a.localeCompare(b, "es", { numeric: true }))
+      .map(([name, items]) => ({
+        name,
+        items: [...items].sort((a, b) =>
+          String(a.displayId || "").localeCompare(String(b.displayId || ""), "es", { numeric: true })
+        ),
+      }));
   }, [tables]);
 
   const mesasPlanoList = useMemo(() => {
@@ -1291,7 +1341,11 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     try {
       const data = await backofficeApi.listMesas({ page: 1, pageSize: PAGINATION.LIST_LARGE });
       const raw = data?.items || [];
-      const mapped = raw.map(mapTable);
+      const mapped = raw.map(mapTable).sort((a, b) => {
+        const z = String(a.zone || "").localeCompare(String(b.zone || ""), "es", { numeric: true });
+        if (z !== 0) return z;
+        return String(a.displayId || "").localeCompare(String(b.displayId || ""), "es", { numeric: true });
+      });
       const free = mapped.filter((t) => t.id !== posTable.id && t.status === "Libre");
       if (free.length === 0) {
         snackbar.info("No hay mesas libres. Libera una mesa o elige otra estrategia.");
@@ -2643,13 +2697,13 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
               <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-inner">
                 <button
                   type="button"
-                  onClick={() => setIsEditingPlano((p) => !p)}
+                  onClick={toggleEditingPlano}
                   className={`p-1.5 rounded-md border transition-all cursor-pointer ${
                     isEditingPlano
                       ? "border-amber-300 bg-amber-50 text-amber-700 ring-1 ring-amber-400/40 shadow-sm"
                       : "border-transparent bg-transparent text-slate-600 hover:bg-white hover:border-slate-200 hover:text-slate-900"
                   }`}
-                  title={isEditingPlano ? "🔓 Edición activa — Clic para bloquear el plano" : "🔒 Plano bloqueado — Clic para mover mesas"}
+                  title={isEditingPlano ? "🔓 Edición activa — Clic para bloquear y guardar plano en el servidor" : "🔒 Plano bloqueado — Clic para mover mesas"}
                 >
                   {isEditingPlano
                     ? <Unlock className="h-3.5 w-3.5 text-amber-600 animate-bounce" />
@@ -2697,6 +2751,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             isFullscreen={true}
             isEditingPlano={isEditingPlano}
             onRegisterReorganizar={(fn) => { reorganizarPlanoRef.current = fn; }}
+            onPositionsChange={(pos) => { latestPlanoPositionsRef.current = pos; }}
           />
         </div>
       </div>
@@ -2734,7 +2789,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             enableVistaPlano={enableVistaPlano}
             isAdmin={isAdmin}
             isEditingPlano={isEditingPlano}
-            onToggleEditingPlano={() => setIsEditingPlano((p) => !p)}
+            onToggleEditingPlano={toggleEditingPlano}
             onReorganizarPlano={() => reorganizarPlanoRef.current?.()}
           />
         </div>
@@ -2753,6 +2808,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
               onRequestDelete={(id) => setConfirmDeleteTable({ open: true, id })}
               isEditingPlano={isEditingPlano}
               onRegisterReorganizar={(fn) => { reorganizarPlanoRef.current = fn; }}
+              onPositionsChange={(pos) => { latestPlanoPositionsRef.current = pos; }}
             />
           </div>
         ) : (

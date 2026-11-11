@@ -17,6 +17,22 @@ export function clampPlanoMesaScale(s) {
   return Math.min(MESA_PLANO_SCALE_MAX, Math.max(MESA_PLANO_SCALE_MIN, s));
 }
 
+export const MESA_PLANO_CONFIG_KEY = "Mesas:PlanoDistribucion";
+
+/**
+ * Parsea el JSON centralizado del backend (de la tabla Configuraciones) o retorna null si es inválido.
+ */
+export function parseMesaPlanoConfig(raw) {
+  if (!raw) return null;
+  try {
+    const p = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (typeof p !== "object" || !p || Array.isArray(p)) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
 export function readMesaPlanoPositions() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

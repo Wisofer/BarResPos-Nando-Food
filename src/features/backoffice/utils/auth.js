@@ -50,7 +50,7 @@ export function getAllowedViewIds(user) {
       "delivery",
       "clients",
       "products",
-      "costs",
+      // "costs",
       "providers",
       "kitchen",
       "cashier",

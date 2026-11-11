@@ -584,7 +584,7 @@ export function CostosView({ showMessage }) {
     : null;
 
   return (
-    <BackofficePageShell maxWidth="7xl" className="min-w-0 space-y-4 pb-10">
+    <BackofficePageShell maxWidth="full" className="min-w-0 space-y-4 pb-10">
       {/* BARRA SUPERIOR UNIFICADA (Estilo Nando POS) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Ruta de Navegación Interactiva */}
