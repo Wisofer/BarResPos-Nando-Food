@@ -1,0 +1,274 @@
+[
+  {
+    "row": 2,
+    "top": 2,
+    "name": "ALAS",
+    "days15": 390,
+    "days30": 900,
+    "autoDouble": false
+  },
+  {
+    "row": 3,
+    "top": 3,
+    "name": "NACHOS",
+    "days15": 175,
+    "days30": 400,
+    "autoDouble": false
+  },
+  {
+    "row": 4,
+    "top": 4,
+    "name": "HAM RES",
+    "days15": 175,
+    "days30": 350,
+    "autoDouble": true
+  },
+  {
+    "row": 5,
+    "top": 5,
+    "name": "SALCHIPAPA",
+    "days15": 90,
+    "days30": 250,
+    "autoDouble": false
+  },
+  {
+    "row": 6,
+    "top": 6,
+    "name": "DEDITOS",
+    "days15": 80,
+    "days30": 160,
+    "autoDouble": true
+  },
+  {
+    "row": 7,
+    "top": 7,
+    "name": "QUESADILLA POLLO",
+    "days15": 80,
+    "days30": 120,
+    "autoDouble": false
+  },
+  {
+    "row": 8,
+    "top": 8,
+    "name": "SUB RES",
+    "days15": 15,
+    "days30": 30,
+    "autoDouble": false
+  },
+  {
+    "row": 9,
+    "top": 9,
+    "name": "BURRITO",
+    "days15": 42,
+    "days30": 84,
+    "autoDouble": false
+  },
+  {
+    "row": 10,
+    "top": 10,
+    "name": "PALOMITAS",
+    "days15": 30,
+    "days30": 70,
+    "autoDouble": false
+  },
+  {
+    "row": 11,
+    "top": 11,
+    "name": "HAM NANDO",
+    "days15": 30,
+    "days30": 180,
+    "autoDouble": false
+  },
+  {
+    "row": 12,
+    "top": 12,
+    "name": "TACO BIRRIA",
+    "days15": 22,
+    "days30": 136,
+    "autoDouble": false
+  },
+  {
+    "row": 13,
+    "top": 13,
+    "name": "TACO PASTOR",
+    "days15": 16,
+    "days30": 95,
+    "autoDouble": false
+  },
+  {
+    "row": 14,
+    "top": 14,
+    "name": "QUESABIRRIA",
+    "days15": 15,
+    "days30": 30,
+    "autoDouble": false
+  },
+  {
+    "row": 15,
+    "top": 15,
+    "name": "SUB POLLO",
+    "days15": 10,
+    "days30": 30,
+    "autoDouble": false
+  },
+  {
+    "row": 16,
+    "top": 16,
+    "name": "PAPAS GAJO",
+    "days15": 10,
+    "days30": 20,
+    "autoDouble": false
+  },
+  {
+    "row": 17,
+    "top": 17,
+    "name": "QUESADILLA QUESO",
+    "days15": 3,
+    "days30": 6,
+    "autoDouble": true
+  },
+  {
+    "row": 18,
+    "top": 18,
+    "name": "Hamburguesa de pollo",
+    "days15": 70,
+    "days30": 140,
+    "autoDouble": false
+  },
+  {
+    "row": 19,
+    "top": 19,
+    "name": "PAPAS EXTRA",
+    "days15": 40,
+    "days30": 80,
+    "autoDouble": false
+  },
+  {
+    "row": 20,
+    "top": 20,
+    "name": "CHEDAR EXTRA",
+    "days15": 12,
+    "days30": 25,
+    "autoDouble": false
+  },
+  {
+    "row": 21,
+    "top": 21,
+    "name": "BUFALO EXTRA",
+    "days15": 20,
+    "days30": 40,
+    "autoDouble": false
+  },
+  {
+    "row": 22,
+    "top": 22,
+    "name": "B MORA",
+    "days15": 26,
+    "days30": 52,
+    "autoDouble": true
+  },
+  {
+    "row": 23,
+    "top": 23,
+    "name": "B GUANABANA",
+    "days15": 21,
+    "days30": 42,
+    "autoDouble": true
+  },
+  {
+    "row": 24,
+    "top": 24,
+    "name": "B PINA",
+    "days15": 11,
+    "days30": 22,
+    "autoDouble": false
+  },
+  {
+    "row": 25,
+    "top": 25,
+    "name": "B FRESA",
+    "days15": 41,
+    "days30": 82,
+    "autoDouble": false
+  },
+  {
+    "row": 26,
+    "top": 26,
+    "name": "B OREO",
+    "days15": 20,
+    "days30": 40,
+    "autoDouble": false
+  },
+  {
+    "row": 27,
+    "top": 27,
+    "name": "TOSTONES RELLENOS",
+    "days15": 15,
+    "days30": 30,
+    "autoDouble": false
+  },
+  {
+    "row": 28,
+    "top": 28,
+    "name": "FRAPPE MOKA",
+    "days15": 15,
+    "days30": 30,
+    "autoDouble": false
+  },
+  {
+    "row": 29,
+    "top": 29,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 30,
+    "top": 30,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 31,
+    "top": 31,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 32,
+    "top": 32,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 33,
+    "top": 33,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 34,
+    "top": 34,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  },
+  {
+    "row": 35,
+    "top": 35,
+    "name": "",
+    "days15": 0,
+    "days30": 0,
+    "autoDouble": false
+  }
+]

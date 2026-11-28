@@ -1,0 +1,170 @@
+[
+  {
+    "row": 3,
+    "name": "ALAS",
+    "gainPercent": 33.7,
+    "recipeSheet": "ALAS P",
+    "defaultCalculadoraSales": 900
+  },
+  {
+    "row": 4,
+    "name": "NACHOS",
+    "gainPercent": 29.7,
+    "recipeSheet": "NACHO P, R",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 5,
+    "name": "HAM RES",
+    "gainPercent": 33.3,
+    "recipeSheet": "H. RES",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 6,
+    "name": "SALCHIPAPA",
+    "gainPercent": 29.7,
+    "recipeSheet": "SALCHIPAPA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 7,
+    "name": "DEDITOS",
+    "gainPercent": 30.6,
+    "recipeSheet": "DEDITOS",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 8,
+    "name": "QUESADILLA POLLO",
+    "gainPercent": 29.1,
+    "recipeSheet": "QUESADILLAS POLLO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 9,
+    "name": "HAM POLLO",
+    "gainPercent": 33.4,
+    "recipeSheet": "H. POLLO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 10,
+    "name": "BURRITO",
+    "gainPercent": 25.5,
+    "recipeSheet": "BURRITO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 11,
+    "name": "PALOMITAS",
+    "gainPercent": 30,
+    "recipeSheet": "PALOMITAS",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 12,
+    "name": "HAM NANDO",
+    "gainPercent": 34.2,
+    "recipeSheet": "H. NANDO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 13,
+    "name": "TACO BIRRIA",
+    "gainPercent": 22.5,
+    "recipeSheet": "TACO BIRRIA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 14,
+    "name": "TACO PASTOR",
+    "gainPercent": 33.1,
+    "recipeSheet": "TACO PASTOR",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 15,
+    "name": "QUESABIRRIA",
+    "gainPercent": 19,
+    "recipeSheet": "QUESABIRRIAS",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 16,
+    "name": "SUB POLLO",
+    "gainPercent": 30.2,
+    "recipeSheet": "SUB POLLO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 17,
+    "name": "SUB RES",
+    "gainPercent": 31.2,
+    "recipeSheet": "SUB RES",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 18,
+    "name": "PAPAS GAJO",
+    "gainPercent": 23,
+    "recipeSheet": "PAPA GAJO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 19,
+    "name": "QUESADILLA QUESO",
+    "gainPercent": 30,
+    "recipeSheet": "QUESADILLA DE QUESO",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 20,
+    "name": "PAPAS EXTRA",
+    "gainPercent": 10.5,
+    "recipeSheet": "PAPAS EXTRA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 21,
+    "name": "CHEDAR EXTRA",
+    "gainPercent": 18,
+    "recipeSheet": "QUESO CHEDAR",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 22,
+    "name": "BUFALO EXTRA",
+    "gainPercent": 30,
+    "recipeSheet": "BUFALO EXTRA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 23,
+    "name": "BATIDO FRESA",
+    "gainPercent": 32.3,
+    "recipeSheet": "BATIDO FRESA ",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 24,
+    "name": "BATIDO MORA",
+    "gainPercent": 33.7,
+    "recipeSheet": "BATIDO MORA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 25,
+    "name": "BATIDO PINA",
+    "gainPercent": 28.5,
+    "recipeSheet": "BATIDO PINA",
+    "defaultCalculadoraSales": 0
+  },
+  {
+    "row": 26,
+    "name": "BATIDO GUANABANA",
+    "gainPercent": 28.5,
+    "recipeSheet": "BATIDO G",
+    "defaultCalculadoraSales": 0
+  }
+]

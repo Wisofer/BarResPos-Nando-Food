@@ -1,0 +1,142 @@
+[
+  {
+    "id": "cat-hamburguesas",
+    "name": "Hamburguesas",
+    "description": "Hamburguesas clásicas y especiales de la casa",
+    "type": "food",
+    "recipeIds": [
+      "H. RES",
+      "H. POLLO",
+      "H. NANDO"
+    ]
+  },
+  {
+    "id": "cat-alitas",
+    "name": "Alitas",
+    "description": "Órdenes de alitas empanizadas y bañadas en salsa",
+    "type": "food",
+    "recipeIds": [
+      "ALAS P"
+    ]
+  },
+  {
+    "id": "cat-nachos",
+    "name": "Nachos",
+    "description": "Nachos especiales con carne de res o pollo",
+    "type": "food",
+    "recipeIds": [
+      "NACHO P, R"
+    ]
+  },
+  {
+    "id": "cat-tacos",
+    "name": "Tacos",
+    "description": "Tacos al pastor y tacos de birria con consomé",
+    "type": "food",
+    "recipeIds": [
+      "TACO PASTOR",
+      "TACO BIRRIA"
+    ]
+  },
+  {
+    "id": "cat-quesadillas",
+    "name": "Quesadillas",
+    "description": "Quesabirrias, quesadillas de pollo y de queso",
+    "type": "food",
+    "recipeIds": [
+      "QUESABIRRIAS",
+      "QUESADILLAS POLLO",
+      "QUESADILLA DE QUESO"
+    ]
+  },
+  {
+    "id": "cat-salchipapa",
+    "name": "Salchipapas",
+    "description": "Salchipapas con pollo, papas y queso",
+    "type": "food",
+    "recipeIds": [
+      "SALCHIPAPA"
+    ]
+  },
+  {
+    "id": "cat-deditos",
+    "name": "Deditos de Pollo",
+    "description": "Deditos de pollo empanizados en panko con papas",
+    "type": "food",
+    "recipeIds": [
+      "DEDITOS"
+    ]
+  },
+  {
+    "id": "cat-subway",
+    "name": "Subway & Sándwiches",
+    "description": "Subs artesanales de pollo y res",
+    "type": "food",
+    "recipeIds": [
+      "SUB POLLO",
+      "SUB RES"
+    ]
+  },
+  {
+    "id": "cat-burrito",
+    "name": "Burritos",
+    "description": "Burritos mixtos con frijoles, queso y aderezo",
+    "type": "food",
+    "recipeIds": [
+      "BURRITO"
+    ]
+  },
+  {
+    "id": "cat-palomitas",
+    "name": "Palomitas de Pollo",
+    "description": "Palomitas de pollo crujientes con papas",
+    "type": "food",
+    "recipeIds": [
+      "PALOMITAS"
+    ]
+  },
+  {
+    "id": "cat-snacks",
+    "name": "Snacks",
+    "description": "Tostones rellenos y nuevas especialidades de snacks",
+    "type": "extra",
+    "recipeIds": [
+      "SNACK 1",
+      "SNACK 2",
+      "SNACK 3",
+      "SNACK 4",
+      "SNACK 5",
+      "SNACK 6",
+      "SNACK 7",
+      "SNACK 8"
+    ]
+  },
+  {
+    "id": "cat-batidos",
+    "name": "Batidos & Frappés",
+    "description": "Batidos naturales de fruta, Oreo y Frappé Moka",
+    "type": "drink",
+    "recipeIds": [
+      "BATIDO FRESA ",
+      "BATIDO MORA",
+      "BATIDO G",
+      "BATIDO PINA",
+      "BATIDO N1",
+      "BATIDO N2",
+      "BATIDO N3",
+      "BATIDO N4"
+    ]
+  },
+  {
+    "id": "cat-extras",
+    "name": "Extras & Adicionales",
+    "description": "Porciones extra de papas gajo, papas fritas, queso y salsa búfalo",
+    "type": "extra",
+    "recipeIds": [
+      "PAPA GAJO",
+      "PAPAS EXTRA",
+      "QUESO CHEDAR",
+      "BUFALO EXTRA"
+    ]
+  }
+]
