@@ -1,8 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeft,
-  ArrowRightLeft,
-} from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import {
@@ -15,13 +11,15 @@ import { CancelPedidoPinModal } from "../components/CancelPedidoPinModal.jsx";
 import SplitOrderModal from "../components/SplitOrderModal.jsx";
 import { TableMoveOrderModal } from "../tables/TableMoveOrderModal.jsx";
 import { TablesPlanoFullscreen } from "../tables/TablesPlanoFullscreen.jsx";
+import { TablePosHeaderBar } from "../tables/TablePosHeaderBar.jsx";
 import { TablePosMobileSection } from "../tables/TablePosMobileSection.jsx";
 import { TablePosDesktopSection } from "../tables/TablePosDesktopSection.jsx";
+import { printTablePrecuentaPreview } from "../tables/tableTicketHelpers.js";
 import { TableFormDialog, LocationsManagerDialog, DetailDialog } from "./TablesViewDialogs.jsx";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal.jsx";
 import { PAGINATION } from "../constants/pagination.js";
-import { DEFAULT_TIPO_CAMBIO_USD, formatCurrency } from "../utils/currency.js";
+import { DEFAULT_TIPO_CAMBIO_USD } from "../utils/currency.js";
 import { clearBusyUi, runWithBusyUi } from "../utils/runWithBusyUi.js";
 import { buildUpdatePedidoPayloadForMesaChange } from "../utils/pedidoMesa.js";
 import {
@@ -42,15 +40,10 @@ import {
 } from "../utils/posPedido.js";
 import { isAdminUser, isCajeroUser } from "../utils/auth.js";
 import {
-  PRECUENTA_PRINT_READY_INFO,
   pagoResponseHasReciboPrintChannel,
   printKitchenTicketAfterEnviarCocina,
   tryPrintReciboFromPagoResponse,
-  openBackendPrintUrl,
-  resolveBackendAssetUrl,
-  withImpressionAccessTokenQuery,
 } from "../utils/backofficePrint.js";
-import { getToken } from "../../../api/token.js";
 import { buildPagoPayload } from "../utils/paymentPayload.js";
 import { fetchPosProductosYCategorias } from "../utils/posCatalogLoad.js";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
@@ -1774,91 +1767,13 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             ordenId = getOrdenPedidoId(order, null);
           }
           if (!ordenId) throw new Error("No se encontró el ID de la orden.");
-
-          // 1. Intentamos obtener el TEXTO del backend para la previsualización
-          let text = "";
-          const companyName = (() => { try { return localStorage.getItem("pos_app_name") || "BarRestPOS"; } catch { return "BarRestPOS"; } })();
-          try {
-            const fetchUrl = withImpressionAccessTokenQuery(resolveBackendAssetUrl(`/api/v1/impresion/comanda/${ordenId}/preview`));
-            const res = await fetch(fetchUrl, {
-              headers: { Authorization: `Bearer ${getToken()}` },
-            });
-            if (res.ok) {
-              const data = await res.json();
-              text = data.preview;
-              // Reemplazar placeholders hardcodeados del backend con valores reales
-              text = text.replace(/^[ \t]*\[LOGO DEL NEGOCIO\][ \t]*\n?/m, "")
-                .replace(/BarResPos/gi, companyName);
-            }
-          } catch {
-            /* ignore */
-          }
-
-          // Si obtuvimos el texto del backend, abrimos la previsualización nativa
-          if (text) {
-            window.dispatchEvent(
-              new CustomEvent("show-ticket-preview", {
-                detail: {
-                  text,
-                  onConfirmPrint: async () => {
-                    const printed = await openBackendPrintUrl(`/api/v1/impresion/comanda/${ordenId}`);
-                    if (printed) snackbar.success("Enviado a la impresora física.");
-                    else snackbar.warning("No se pudo imprimir. Verifique la impresora.");
-                  },
-                  onCancelPrint: () => { },
-                },
-              })
-            );
-            return;
-          }
-
-          // Fallback: Si no hay texto del backend, generamos texto local
-          let lines = posCartToModalLines(posCartRef.current);
-
-          if (lines.length === 0) {
-            const raw = await backofficeApi.getMesaOrdenActiva(posTable.id);
-            const order = unwrapEnvelope(raw);
-            if (!order) throw new Error("No hay orden para imprimir.");
-            const backendItems = getOrdenItems(order);
-            if (!backendItems?.length) throw new Error("No hay productos en la orden.");
-            lines = posCartToModalLines(mapBackendItemsToCart(backendItems));
-          }
-
-          let total = lines.reduce((s, x) => s + x.lineTotal, 0);
-          const oid = posOrderId ?? posOrderIdRef.current;
-          if (oid) {
-            try {
-              const pedido = await backofficeApi.getPedido(oid);
-              const m = getPedidoMontoNumeric(pedido);
-              if (m != null) total = m;
-            } catch {
-              /* ignore */
-            }
-          }
-
-          const sym = currencySymbol;
-          const hasLogo = (() => { try { return !!localStorage.getItem("pos_logo_url"); } catch { return false; } })();
-          const logoLine = hasLogo ? `       [LOGO]` : `       ${companyName}`;
-          const fechaLocal = new Date().toLocaleString("es-NI", { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
-          let fallbackText = `${logoLine}\n       ${companyName}\n------------------------------------------------\nCOMANDA: ${ordenId}\nMESA:   ${posTable.displayId}\nFECHA:  ${fechaLocal}\n------------------------------------------------\nCANT PRODUCTO                PRECIO\n------------------------------------------------\n`;
-          lines.forEach(x => {
-            fallbackText += `${String(x.qty).padEnd(6)}${String(x.name).substring(0, 25).padEnd(28)}${formatCurrency(x.lineTotal, sym).padStart(14)}\n`;
+          await printTablePrecuentaPreview({
+            ordenId,
+            posTable,
+            cartSnapshot: posCartRef.current,
+            currencySymbol,
+            snackbar,
           });
-          fallbackText += `------------------------------------------------\nTOTAL:                                ${formatCurrency(total, sym).padStart(14)}\n------------------------------------------------\n       Comanda para mesero\n       ${fechaLocal}`;
-
-          window.dispatchEvent(
-            new CustomEvent("show-ticket-preview", {
-              detail: {
-                text: fallbackText,
-                onConfirmPrint: async () => {
-                  const printed = await openBackendPrintUrl(`/api/v1/impresion/comanda/${ordenId}`);
-                  if (printed) snackbar.success("Enviado a la impresora física.");
-                  else snackbar.warning("No se pudo imprimir. Verifique la impresora.");
-                },
-                onCancelPrint: () => { },
-              },
-            })
-          );
         }
       );
     } catch (e) {
@@ -1899,95 +1814,21 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     return (
       <>
         <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-3 shadow-sm lg:h-[calc(100vh-10.5rem)]">
-          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h2 className="text-base font-semibold text-slate-800">
-                {String(posTable.zone || "").toUpperCase()} | {posTable.displayId}
-              </h2>
-              {mesaEsReservada(posTable) && !posOrderId ? (
-                <p className="mt-0.5 text-xs text-violet-800">
-                  Mesa <strong>reservada</strong>. Agrega productos a la orden para pasarla a <strong className="text-rose-700">ocupada</strong>.
-                </p>
-              ) : (
-                <p className="mt-0.5 text-xs text-slate-500">Selecciona productos para esta mesa.</p>
-              )}
-            </div>
-            <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">
-              {!posOrderId && normalizeMesaEstado(posTable.status) === "Libre" && (
-                <button
-                  type="button"
-                  onClick={() => void handleReservarMesa()}
-                  disabled={posActionBusy || !cajaAbierta}
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-800 bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <Bookmark className="h-3.5 w-3.5 shrink-0" />
-                  Reservar mesa
-                </button>
-              )}
-              {!posOrderId && mesaEsReservada(posTable) && (
-                <button
-                  type="button"
-                  onClick={() => void handleLiberarReserva()}
-                  disabled={posActionBusy || !cajaAbierta}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  Quitar reserva
-                </button>
-              )}
-              {posOrderId && (
-                <button
-                  type="button"
-                  onClick={() => void openMoveOrderDialog()}
-                  disabled={posActionBusy}
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-300 bg-violet-50 px-3 py-2 text-xs font-semibold text-violet-900 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <ArrowRightLeft className="h-3.5 w-3.5 shrink-0" />
-                  Trasladar pedido
-                </button>
-              )}
-              {posCart.length >= 1 && (
-                <button
-                  type="button"
-                  onClick={() => setSplitOrderOpen(true)}
-                  disabled={posActionBusy}
-                  className="inline-flex items-center gap-1 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-900 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 3h5v5" /><path d="M8 3H3v5" /><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3" /><path d="m15 9 6-6" /></svg>
-                  Separar cuenta
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={closePosView}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Volver a mesas
-              </button>
-            </div>
-          </div>
-
-          <div className="mb-3 overflow-x-auto rounded-xl border border-slate-200 bg-white/80 backdrop-blur-sm p-2 shadow-sm">
-            <div className="flex w-max min-w-full gap-2">
-              <button
-                type="button"
-                onClick={() => setPosCategory("")}
-                className={`whitespace-nowrap rounded-lg px-4 py-2 text-[11px] font-bold transition-all duration-200 ${!posCategory ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
-              >
-                TODOS
-              </button>
-              {posCategories.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setPosCategory(String(c.id))}
-                  className={`whitespace-nowrap rounded-lg px-4 py-2 text-[11px] font-bold transition-all duration-200 ${String(posCategory) === String(c.id) ? "bg-blue-600 text-white shadow-md shadow-blue-500/20" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
-                >
-                  {(c.nombre || c.descripcion || "Categoria").toUpperCase()}
-                </button>
-              ))}
-            </div>
-          </div>
+          <TablePosHeaderBar
+            posTable={posTable}
+            posOrderId={posOrderId}
+            posCartLength={posCart.length}
+            posActionBusy={posActionBusy}
+            cajaAbierta={cajaAbierta}
+            posCategories={posCategories}
+            posCategory={posCategory}
+            setPosCategory={setPosCategory}
+            onReservarMesa={handleReservarMesa}
+            onLiberarReserva={handleLiberarReserva}
+            onOpenMoveOrder={openMoveOrderDialog}
+            onOpenSplitOrder={() => setSplitOrderOpen(true)}
+            onClosePosView={closePosView}
+          />
 
           <TablePosMobileSection
             posMobileTab={posMobileTab}
