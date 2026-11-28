@@ -2,35 +2,21 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRightLeft,
-  Bookmark,
-  ChefHat,
-  Minimize2,
-  Minus,
-  MoreVertical,
-  Plus,
-  Printer,
-  RotateCcw,
-  Save,
-  Trash2,
-  Lock,
-  Unlock,
-  XCircle,
-  X,
 } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import {
   BackofficeStatCardsListSkeleton,
-  ListSkeleton,
 } from "../components/Skeletons.jsx";
-import { BackofficeDialog } from "../components/BackofficeDialog.jsx";
-import { PosInlineOpcionesPanel } from "../components/PosInlineOpcionesPanel.jsx";
-import { PosProductCatalogTile } from "../components/PosProductCatalogTile.jsx";
 import { PosProductOpcionesModal } from "../components/PosProductOpcionesModal.jsx";
 import { PosProcesarVentaModal } from "../components/PosProcesarVentaModal.jsx";
 import { PosActionLoadingOverlay } from "../components/PosActionLoadingOverlay.jsx";
 import { CancelPedidoPinModal } from "../components/CancelPedidoPinModal.jsx";
 import SplitOrderModal from "../components/SplitOrderModal.jsx";
+import { TableMoveOrderModal } from "../tables/TableMoveOrderModal.jsx";
+import { TablesPlanoFullscreen } from "../tables/TablesPlanoFullscreen.jsx";
+import { TablePosMobileSection } from "../tables/TablePosMobileSection.jsx";
+import { TablePosDesktopSection } from "../tables/TablePosDesktopSection.jsx";
 import { TableFormDialog, LocationsManagerDialog, DetailDialog } from "./TablesViewDialogs.jsx";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal.jsx";
@@ -2003,421 +1989,69 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             </div>
           </div>
 
-          <div className="mb-3 grid grid-cols-2 gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setPosMobileTab("products")}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold ${posMobileTab === "products" ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"
-                }`}
-            >
-              Productos
-            </button>
-            <button
-              type="button"
-              onClick={() => setPosMobileTab("order")}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold ${posMobileTab === "order" ? "bg-slate-900 text-white" : "border border-slate-300 bg-white text-slate-700"
-                }`}
-            >
-              Orden ({posCart.length})
-            </button>
-          </div>
+          <TablePosMobileSection
+            posMobileTab={posMobileTab}
+            setPosMobileTab={setPosMobileTab}
+            posCart={posCart}
+            posOrderId={posOrderId}
+            posActiveOrders={posActiveOrders}
+            switchPosOrder={switchPosOrder}
+            posLoading={posLoading}
+            posActionBusy={posActionBusy}
+            saleProcessing={saleProcessing}
+            cajaAbierta={cajaAbierta}
+            isCajeroOrAdmin={isCajeroOrAdmin}
+            currencySymbol={currencySymbol}
+            posSubtotal={posSubtotal}
+            posSearch={posSearch}
+            setPosSearch={setPosSearch}
+            filteredPosProducts={filteredPosProducts}
+            posProductGridClass={posProductGridClass}
+            posOpcionTileShell={posOpcionTileShell}
+            posInlineOpcionesPick={posInlineOpcionesPick}
+            posInlineOpcionesProduct={posInlineOpcionesProduct}
+            pickPosInlineOpcion={pickPosInlineOpcion}
+            onCloseInlineOpciones={() => setPosInlineOpcionesProduct(null)}
+            addProductToCart={addProductToCart}
+            updateCartNotas={updateCartNotas}
+            updateCartQty={updateCartQty}
+            removeFromCart={removeFromCart}
+            openCancelPosPin={openCancelPosPin}
+            handleImprimirCuenta={handleImprimirCuenta}
+            handleEnviarCocina={handleEnviarCocina}
+            openProcesarVentaModal={openProcesarVentaModal}
+          />
 
-          <div className="min-h-0 flex-1 lg:hidden">
-            {posMobileTab === "products" ? (
-              <article className="h-full rounded-md border border-slate-300 bg-white p-3">
-                {posInlineOpcionesPick && posInlineOpcionesProduct ? (
-                  <PosInlineOpcionesPanel
-                    product={posInlineOpcionesProduct}
-                    grupoId={posInlineOpcionesPick.grupoId}
-                    opciones={posInlineOpcionesPick.opciones}
-                    onPickOpcion={pickPosInlineOpcion}
-                    onBack={() => setPosInlineOpcionesProduct(null)}
-                    currencySymbol={currencySymbol}
-                    disabled={posActionBusy || !cajaAbierta}
-                    gridClassName={`max-h-[55vh] ${posProductGridClass}`}
-                    tileClassName={posOpcionTileShell}
-                  />
-                ) : (
-                  <>
-                    <input
-                      value={posSearch}
-                      onChange={(e) => setPosSearch(e.target.value)}
-                      placeholder="Búsqueda de productos"
-                      className="mb-2 w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
-                    />
-                    {posLoading ? (
-                      <ListSkeleton rows={4} />
-                    ) : (
-                      <div className={`max-h-[55vh] ${posProductGridClass}`}>
-                        {filteredPosProducts.map((p) => (
-                          <PosProductCatalogTile
-                            key={p.id}
-                            product={p}
-                            onClick={() => addProductToCart(p)}
-                            disabled={posActionBusy || !cajaAbierta}
-                          />
-                        ))}
-                        {filteredPosProducts.length === 0 && (
-                          <p className="col-span-2 py-8 text-center text-xs text-slate-500">Sin productos para mostrar.</p>
-                        )}
-                      </div>
-                    )}
-                  </>
-                )}
-              </article>
-            ) : (
-              <article className="flex h-full min-h-[52vh] flex-col rounded-md border border-slate-300 bg-white p-3">
-                {posActiveOrders.length > 1 && (
-                  <div className="mb-2 flex gap-1 overflow-x-auto">
-                    {posActiveOrders.map((ord, idx) => (
-                      <button
-                        key={ord.id}
-                        type="button"
-                        onClick={() => switchPosOrder(ord.id)}
-                        className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition-all ${ord.id === posOrderId
-                          ? "bg-orange-500 text-white shadow"
-                          : "border border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100"
-                          }`}
-                      >
-                        Cuenta {idx + 1}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                <h3 className="mb-2 text-sm font-semibold text-slate-800">Orden</h3>
-                <div className="min-h-0 flex-1 space-y-2 overflow-auto rounded-md border border-slate-200 p-2">
-                  {posLoading ? (
-                    <ListSkeleton rows={6} />
-                  ) : (
-                    <>
-                      {posCart.length === 0 && <p className="py-8 text-center text-xs text-slate-500">Sin productos en la orden.</p>}
-                      {posCart.map((item) => (
-                        <div key={item.lineId} className="rounded-lg border border-slate-200 bg-slate-50 p-2">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-slate-800">{item.name}</p>
-                              {item.opcionesResumen ? (
-                                <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{item.opcionesResumen}</p>
-                              ) : null}
-                              <input
-                                type="text"
-                                value={item.notas ?? ""}
-                                onChange={(e) => updateCartNotas(item.lineId, e.target.value)}
-                                disabled={posActionBusy || (item.estado !== "Pending" && item.estado !== "Pendiente" && parsePosBackendLineId(item.lineId) !== null)}
-                                placeholder="Nota adicional"
-                                className="mt-1.5 w-full rounded border border-slate-200 bg-white px-2 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
-                              />
-                            </div>
-                            {item.estado !== "Pending" && item.estado !== "Pendiente" && parsePosBackendLineId(item.lineId) !== null ? (
-                              <button
-                                type="button"
-                                onClick={() => removeFromCart(item.lineId)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
-                                title="Autorización requerida (PIN)"
-                              >
-                                <Lock className="h-3.5 w-3.5" />
-                              </button>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => removeFromCart(item.lineId)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
-                          <div className="mt-1 flex items-center justify-between text-[11px] text-slate-600">
-                            <div className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white p-0.5">
-                              <button
-                                type="button"
-                                onClick={() => updateCartQty(item.lineId, -1)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </button>
-                              <span className="min-w-5 text-center font-semibold text-slate-800">{item.qty}</span>
-                              <button
-                                type="button"
-                                onClick={() => updateCartQty(item.lineId, 1)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </button>
-                            </div>
-                            <span>P/U: {formatCurrency(item.price, currencySymbol)}</span>
-                            <span className="font-semibold text-slate-800">{formatCurrency(item.price * item.qty, currencySymbol)}</span>
-                          </div>
-                        </div>
-                      ))}
-                    </>
-                  )}
-                </div>
-                {posCart.length > 0 && (
-                  <>
-                    <div className="mt-2 space-y-1 text-xs text-slate-700">
-                      <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(posSubtotal, currencySymbol)}</span></div>
-                      <div className="flex justify-between"><span>Total</span><span className="font-bold">{formatCurrency(posSubtotal, currencySymbol)}</span></div>
-                    </div>
-                    <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-slate-200 pt-2">
-                      <button type="button" onClick={openCancelPosPin} disabled={posActionBusy} className="inline-flex items-center justify-center gap-1 rounded-sm bg-red-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                        <XCircle className="h-3.5 w-3.5" />
-                        Cancelar
-                      </button>
-                      <button type="button" onClick={handleImprimirCuenta} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-sky-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                        <Printer className="h-3.5 w-3.5" />
-                        Imprimir cuenta
-                      </button>
-                      <button type="button" onClick={handleEnviarCocina} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-amber-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                        <ChefHat className="h-3.5 w-3.5" />
-                        Mandar orden
-                      </button>
-                      {isCajeroOrAdmin && (
-                        <button type="button" onClick={openProcesarVentaModal} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-600 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                          <Save className="h-3.5 w-3.5" />
-                          Procesar orden
-                        </button>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {(posCart.length === 0 && posOrderId) && (
-                  <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-slate-200 pt-2">
-                    <button type="button" onClick={openCancelPosPin} disabled={posActionBusy} className="inline-flex items-center justify-center gap-1 rounded-sm bg-red-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                      <XCircle className="h-3.5 w-3.5" />
-                      Cancelar
-                    </button>
-                    <button type="button" onClick={handleImprimirCuenta} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-sky-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                      <Printer className="h-3.5 w-3.5" />
-                      Imprimir cuenta
-                    </button>
-                    <button type="button" onClick={handleEnviarCocina} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-amber-500 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                      <ChefHat className="h-3.5 w-3.5" />
-                      Mandar orden
-                    </button>
-                    {isCajeroOrAdmin && (
-                      <button type="button" onClick={openProcesarVentaModal} disabled={posActionBusy || saleProcessing} className="inline-flex items-center justify-center gap-1 rounded-sm bg-emerald-600 px-2 py-2 text-[11px] font-semibold text-white disabled:opacity-60">
-                        <Save className="h-3.5 w-3.5" />
-                        Procesar orden
-                      </button>
-                    )}
-                  </div>
-                )}
-              </article>
-            )}
-          </div>
-
-          {posCart.length > 0 && posMobileTab === "products" && (
-            <div className="sticky bottom-0 z-10 mt-3 flex items-center justify-between rounded-xl border border-slate-300 bg-white px-3 py-2 shadow-sm lg:hidden">
-              <div>
-                <p className="text-[11px] text-slate-500">Total</p>
-                <p className="text-sm font-bold text-slate-800">{formatCurrency(posSubtotal, currencySymbol)}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPosMobileTab("order")}
-                className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white"
-              >
-                Ver orden ({posCart.length})
-              </button>
-            </div>
-          )}
-
-          <div className="hidden min-h-0 flex-1 grid-cols-1 gap-3 lg:grid lg:grid-cols-[1.45fr_1fr]">
-            <article className="flex min-h-0 h-full flex-col rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-lg shadow-slate-200/50">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-slate-800">Orden</h3>
-                {posActiveOrders.length > 1 && (
-                  <div className="flex gap-1 overflow-x-auto">
-                    {posActiveOrders.map((ord, idx) => (
-                      <button
-                        key={ord.id}
-                        type="button"
-                        onClick={() => switchPosOrder(ord.id)}
-                        className={`whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-bold transition-all ${ord.id === posOrderId
-                          ? "bg-orange-500 text-white shadow"
-                          : "border border-orange-300 bg-orange-50 text-orange-800 hover:bg-orange-100"
-                          }`}
-                      >
-                        Cuenta {idx + 1}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <div className="min-h-0 flex-1 overflow-auto rounded-xl border border-slate-100">
-                {posLoading ? (
-                  <ListSkeleton rows={7} />
-                ) : (
-                  <table className="w-full text-xs">
-                    <thead className="bg-slate-50 text-left text-slate-500">
-                      <tr>
-                        <th className="px-3 py-2 font-semibold">Producto</th>
-                        <th className="w-[min(28vw,9rem)] px-2 py-2 font-semibold">Nota</th>
-                        <th className="px-3 py-2 font-semibold">CNT</th>
-                        <th className="px-3 py-2 font-semibold">P/U</th>
-                        <th className="px-3 py-2 font-semibold">PT</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {posCart.length === 0 && (
-                        <tr>
-                          <td colSpan={5} className="px-2 py-6 text-center text-slate-500">
-                            Sin productos en la orden.
-                          </td>
-                        </tr>
-                      )}
-                      {posCart.map((item) => (
-                        <tr key={item.lineId} className="border-t border-slate-100">
-                          <td className="px-2 py-2 align-middle">
-                            <div className="font-medium text-slate-800">{item.name}</div>
-                            {item.opcionesResumen ? (
-                              <div className="mt-0.5 text-[10px] text-slate-500">{item.opcionesResumen}</div>
-                            ) : null}
-                          </td>
-                          <td className="px-1 py-2 align-middle">
-                            <input
-                              type="text"
-                              value={item.notas ?? ""}
-                              onChange={(e) => updateCartNotas(item.lineId, e.target.value)}
-                              disabled={posActionBusy || (item.estado !== "Pending" && item.estado !== "Pendiente" && parsePosBackendLineId(item.lineId) !== null)}
-                              placeholder="Nota adicional"
-                              className="box-border w-full min-w-0 rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
-                            />
-                          </td>
-                          <td className="px-2 py-2 align-middle">
-                            <div className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white p-0.5">
-                              <button
-                                type="button"
-                                onClick={() => updateCartQty(item.lineId, -1)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <Minus className="h-3 w-3" />
-                              </button>
-                              <span className="min-w-5 text-center font-semibold text-slate-800">{item.qty}</span>
-                              <button
-                                type="button"
-                                onClick={() => updateCartQty(item.lineId, 1)}
-                                disabled={posActionBusy}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
-                              >
-                                <Plus className="h-3 w-3" />
-                              </button>
-                            </div>
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-2 align-middle">
-                            {formatCurrency(item.price, currencySymbol)}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-2 align-middle font-semibold">
-                            <div className="flex items-center justify-between gap-2">
-                              <span>{formatCurrency(item.price * item.qty, currencySymbol)}</span>
-                              {item.estado !== "Pending" && item.estado !== "Pendiente" && parsePosBackendLineId(item.lineId) !== null ? (
-                                <button
-                                  type="button"
-                                  onClick={() => removeFromCart(item.lineId)}
-                                  disabled={posActionBusy}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-amber-200 bg-amber-50 text-amber-600 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
-                                  title="Autorización requerida (PIN)"
-                                >
-                                  <Lock className="h-3.5 w-3.5" />
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => removeFromCart(item.lineId)}
-                                  disabled={posActionBusy}
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-md border border-red-200 text-red-600 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </button>
-                              )}
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-              {posCart.length > 0 && (
-                <div className="mt-2 ml-auto w-full max-w-[220px] space-y-1 text-xs text-slate-700">
-                  <div className="flex justify-between"><span>Subtotal</span><span>{formatCurrency(posSubtotal, currencySymbol)}</span></div>
-                  <div className="flex justify-between"><span>Total</span><span className="font-bold">{formatCurrency(posSubtotal, currencySymbol)}</span></div>
-                </div>
-              )}
-
-              {(posCart.length > 0 || posOrderId) && (
-                <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
-                  <button type="button" onClick={openCancelPosPin} disabled={posActionBusy} className="inline-flex items-center gap-1.5 rounded-lg bg-red-500 px-3 py-2 text-[11px] font-bold text-white shadow-md shadow-red-500/20 transition-all duration-200 hover:bg-red-600 disabled:opacity-60">
-                    <XCircle className="h-3.5 w-3.5" />
-                    Cancelar
-                  </button>
-                  <button type="button" onClick={handleImprimirCuenta} disabled={posActionBusy || saleProcessing} className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3 py-2 text-[11px] font-bold text-white shadow-md shadow-sky-500/20 transition-all duration-200 hover:bg-sky-600 disabled:opacity-60">
-                    <Printer className="h-3.5 w-3.5" />
-                    Imprimir cuenta
-                  </button>
-                  <button type="button" onClick={handleEnviarCocina} disabled={posActionBusy || saleProcessing} className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-2 text-[11px] font-bold text-white shadow-md shadow-amber-500/20 transition-all duration-200 hover:bg-amber-600 disabled:opacity-60">
-                    <ChefHat className="h-3.5 w-3.5" />
-                    Mandar orden
-                  </button>
-                  {isCajeroOrAdmin && (
-                    <button type="button" onClick={openProcesarVentaModal} disabled={posActionBusy || saleProcessing} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-[11px] font-bold text-white shadow-md shadow-emerald-500/20 transition-all duration-200 hover:bg-emerald-700 disabled:opacity-60">
-                      <Save className="h-3.5 w-3.5" />
-                      Procesar orden
-                    </button>
-                  )}
-                </div>
-              )}
-            </article>
-
-            <article className="min-h-[340px] rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-lg shadow-slate-200/50 lg:min-h-0 lg:h-full">
-              {posInlineOpcionesPick && posInlineOpcionesProduct ? (
-                <PosInlineOpcionesPanel
-                  product={posInlineOpcionesProduct}
-                  grupoId={posInlineOpcionesPick.grupoId}
-                  opciones={posInlineOpcionesPick.opciones}
-                  onPickOpcion={pickPosInlineOpcion}
-                  onBack={() => setPosInlineOpcionesProduct(null)}
-                  currencySymbol={currencySymbol}
-                  disabled={posActionBusy || !cajaAbierta}
-                  gridClassName={`max-h-[420px] ${posProductGridClass} lg:h-[calc(100%-5.5rem)] lg:max-h-full`}
-                  tileClassName={posOpcionTileShell}
-                />
-              ) : (
-                <>
-                  <input
-                    value={posSearch}
-                    onChange={(e) => setPosSearch(e.target.value)}
-                    placeholder="Búsqueda de productos"
-                    className="mb-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
-                  />
-                  {posLoading ? (
-                    <ListSkeleton rows={4} />
-                  ) : (
-                    <div className={`max-h-[420px] ${posProductGridClass} lg:h-[calc(100%-2.5rem)] lg:max-h-full`}>
-                      {filteredPosProducts.map((p) => (
-                        <PosProductCatalogTile
-                          key={p.id}
-                          product={p}
-                          onClick={() => addProductToCart(p)}
-                          disabled={posActionBusy || !cajaAbierta}
-                        />
-                      ))}
-                      {filteredPosProducts.length === 0 && (
-                        <p className="col-span-2 py-8 text-center text-xs text-slate-500">Sin productos para mostrar.</p>
-                      )}
-                    </div>
-                  )}
-                </>
-              )}
-            </article>
-          </div>
+          <TablePosDesktopSection
+            posCart={posCart}
+            posOrderId={posOrderId}
+            posActiveOrders={posActiveOrders}
+            switchPosOrder={switchPosOrder}
+            posLoading={posLoading}
+            posActionBusy={posActionBusy}
+            saleProcessing={saleProcessing}
+            cajaAbierta={cajaAbierta}
+            isCajeroOrAdmin={isCajeroOrAdmin}
+            currencySymbol={currencySymbol}
+            posSubtotal={posSubtotal}
+            posSearch={posSearch}
+            setPosSearch={setPosSearch}
+            filteredPosProducts={filteredPosProducts}
+            posProductGridClass={posProductGridClass}
+            posOpcionTileShell={posOpcionTileShell}
+            posInlineOpcionesPick={posInlineOpcionesPick}
+            posInlineOpcionesProduct={posInlineOpcionesProduct}
+            pickPosInlineOpcion={pickPosInlineOpcion}
+            onCloseInlineOpciones={() => setPosInlineOpcionesProduct(null)}
+            addProductToCart={addProductToCart}
+            updateCartNotas={updateCartNotas}
+            updateCartQty={updateCartQty}
+            removeFromCart={removeFromCart}
+            openCancelPosPin={openCancelPosPin}
+            handleImprimirCuenta={handleImprimirCuenta}
+            handleEnviarCocina={handleEnviarCocina}
+            openProcesarVentaModal={openProcesarVentaModal}
+          />
         </section>
 
         <PosProductOpcionesModal
@@ -2482,202 +2116,26 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           />
         )}
 
-        {moveOrderOpen && posTable && (() => {
-          const moveOrderZones = ["", ...new Set(moveOrderCandidates.map((t) => t.zone).filter(Boolean))];
-          const filteredCandidates = moveOrderCandidates.filter((t) => {
-            const matchesSearch =
-              !moveOrderSearch ||
-              t.displayId.toLowerCase().includes(moveOrderSearch.toLowerCase()) ||
-              (t.zone || "").toLowerCase().includes(moveOrderSearch.toLowerCase());
-            const matchesZone = !moveOrderSelectedZone || t.zone === moveOrderSelectedZone;
-            return matchesSearch && matchesZone;
-          });
-          return (
-            <BackofficeDialog
-              maxWidthClass="max-w-4xl"
-              onBackdropClick={posActionBusy ? undefined : () => {
-                setMoveOrderOpen(false);
-                setMoveOrderCandidates([]);
-              }}
-            >
-              <form onSubmit={handleConfirmTrasladarPedido} className="w-full min-w-0 p-0 overflow-hidden">
-                <div className="flex flex-col md:flex-row md:min-h-[500px]">
-
-                  {/* Columna Izquierda: Detalles del Ticket (Fondo Claro Premium) */}
-                  <div className="md:w-2/5 bg-slate-50 text-slate-700 p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-slate-200">
-                    <div className="flex flex-col gap-4">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-violet-600 bg-violet-50 px-2.5 py-1 rounded-full border border-violet-100">
-                          Ticket Activo
-                        </span>
-                        <h4 className="text-lg font-extrabold text-slate-850 mt-3 truncate">
-                          {posTable.displayId}
-                        </h4>
-                      </div>
-
-                      {/* Lista de productos en el ticket */}
-                      <div className="mt-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
-                          Productos a Trasladar
-                        </p>
-                        <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                          {posCart.length === 0 ? (
-                            <p className="text-xs text-slate-450 italic py-4">
-                              Sin productos en la orden activa.
-                            </p>
-                          ) : (
-                            posCart.map((item) => (
-                              <div key={item.lineId} className="flex justify-between items-start text-xs py-1.5 border-b border-slate-200/60 last:border-0">
-                                <div className="min-w-0 pr-2">
-                                  <p className="font-bold text-slate-700 truncate">{item.name}</p>
-                                  {item.opcionesResumen && (
-                                    <p className="text-[9px] text-slate-500 truncate leading-snug">{item.opcionesResumen}</p>
-                                  )}
-                                  <p className="text-[10px] text-slate-500 mt-0.5">
-                                    {item.qty} x {formatCurrency(item.price, currencySymbol)}
-                                  </p>
-                                </div>
-                                <span className="font-bold text-violet-600 shrink-0">
-                                  {formatCurrency(item.price * item.qty, currencySymbol)}
-                                </span>
-                              </div>
-                            ))
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Resumen del Total */}
-                    <div className="pt-4 border-t border-slate-200 mt-4 md:mt-0">
-                      <div className="flex justify-between items-baseline">
-                        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Subtotal</span>
-                        <span className="text-xl font-black text-violet-600">
-                          {formatCurrency(posSubtotal, currencySymbol)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Columna Derecha: Selector de Mesa Destino (Fondo Blanco Limpio) */}
-                  <div className="md:w-3/5 bg-white p-6 flex flex-col justify-between">
-                    <div className="flex flex-col gap-4">
-                      <div>
-                        <h3 className="text-base font-bold text-slate-800">
-                          Seleccionar Mesa Destino
-                        </h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Elige una de las mesas libres en el catálogo.
-                        </p>
-                      </div>
-
-                      {/* Buscador de Mesas */}
-                      <div className="relative">
-                        <input
-                          type="text"
-                          placeholder="Buscar mesa por nombre o zona..."
-                          value={moveOrderSearch}
-                          onChange={(e) => setMoveOrderSearch(e.target.value)}
-                          className="w-full rounded-xl border border-slate-200 pl-9 pr-4 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-violet-500/25 focus:border-violet-500 transition bg-slate-50/50 hover:bg-slate-50"
-                        />
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">
-                          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" /></svg>
-                        </span>
-                      </div>
-
-                      {/* Selector de Zona (Tabs) */}
-                      <div className="flex flex-wrap gap-1 border-b border-slate-100 pb-2">
-                        {moveOrderZones.map((z) => (
-                          <button
-                            key={z}
-                            type="button"
-                            onClick={() => setMoveOrderSelectedZone(z)}
-                            className={`rounded-lg px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider transition cursor-pointer ${moveOrderSelectedZone === z
-                              ? "bg-violet-600 text-white shadow-sm shadow-violet-100"
-                              : "bg-slate-50 text-slate-650 hover:bg-slate-100 hover:text-slate-800"
-                              }`}
-                          >
-                            {z || "TODAS"}
-                          </button>
-                        ))}
-                      </div>
-
-                      {/* Grid de Mesas */}
-                      <div className="rounded-xl border border-slate-100 bg-slate-50/30 p-2.5">
-                        <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
-                          {filteredCandidates.length === 0 ? (
-                            <div className="col-span-full py-12 text-center text-xs text-slate-400 italic">
-                              Ninguna mesa libre coincide con los filtros.
-                            </div>
-                          ) : (
-                            filteredCandidates.map((t) => {
-                              const isSelected = String(t.id) === moveOrderTargetId;
-                              return (
-                                <button
-                                  key={t.id}
-                                  type="button"
-                                  onClick={() => setMoveOrderTargetId(String(t.id))}
-                                  className={`relative flex flex-col justify-between rounded-xl border p-3 text-left transition duration-200 ease-in-out cursor-pointer ${isSelected
-                                    ? "border-violet-600 bg-violet-50/70 shadow-sm shadow-violet-100"
-                                    : "border-slate-200/80 bg-white hover:border-slate-350 hover:bg-slate-50/80 hover:shadow-sm"
-                                    }`}
-                                >
-                                  <div>
-                                    <span className={`text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded ${isSelected
-                                      ? "bg-violet-100 text-violet-700"
-                                      : "bg-slate-100 text-slate-500"
-                                      }`}>
-                                      {t.zone}
-                                    </span>
-                                    <h5 className={`text-xs font-bold mt-2 ${isSelected ? "text-violet-950" : "text-slate-800"}`}>
-                                      {t.displayId}
-                                    </h5>
-                                  </div>
-
-                                  <span className="text-[10px] text-slate-400 mt-2 block font-medium">
-                                    Capacidad: {t.capacity} pers.
-                                  </span>
-
-                                  {isSelected && (
-                                    <span className="absolute top-3 right-3 flex h-4 w-4 items-center justify-center rounded-full bg-violet-600 text-white">
-                                      <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M20 6 9 17l-5-5" /></svg>
-                                    </span>
-                                  )}
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Botones inferiores */}
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end pt-4 border-t border-slate-100 mt-4">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setMoveOrderOpen(false);
-                          setMoveOrderCandidates([]);
-                        }}
-                        disabled={posActionBusy}
-                        className="w-full rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-650 hover:bg-slate-50 transition active:scale-95 sm:w-auto"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={posActionBusy || !moveOrderTargetId}
-                        className="w-full rounded-xl bg-violet-600 px-6 py-2.5 text-xs font-bold text-white hover:bg-violet-700 shadow-md shadow-violet-100 transition active:scale-95 disabled:opacity-50 sm:w-auto"
-                      >
-                        {posActionBusy ? "Trasladando..." : "Confirmar traslado"}
-                      </button>
-                    </div>
-                  </div>
-
-                </div>
-              </form>
-            </BackofficeDialog>
-          );
-        })()}
+        <TableMoveOrderModal
+          open={moveOrderOpen}
+          posTable={posTable}
+          posCart={posCart}
+          posSubtotal={posSubtotal}
+          posActionBusy={posActionBusy}
+          currencySymbol={currencySymbol}
+          moveOrderCandidates={moveOrderCandidates}
+          moveOrderSearch={moveOrderSearch}
+          setMoveOrderSearch={setMoveOrderSearch}
+          moveOrderSelectedZone={moveOrderSelectedZone}
+          setMoveOrderSelectedZone={setMoveOrderSelectedZone}
+          moveOrderTargetId={moveOrderTargetId}
+          setMoveOrderTargetId={setMoveOrderTargetId}
+          onClose={() => {
+            setMoveOrderOpen(false);
+            setMoveOrderCandidates([]);
+          }}
+          onConfirm={handleConfirmTrasladarPedido}
+        />
         {splitOrderOpen && (
           <SplitOrderModal
             open={splitOrderOpen}
@@ -2694,100 +2152,25 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
 
   if (planoFullScreen && !posOpen) {
     return (
-      <div className="fixed inset-0 z-[100] flex flex-col bg-slate-50 select-none font-sans text-slate-800">
-        {/* Cabecera premium en tono claro, ultra-limpia */}
-        <header className="shrink-0 bg-white border-b border-slate-200 px-4 py-3.5 md:px-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between shadow-sm">
-          <div className="flex items-center gap-3">
-            <div className="h-2.5 w-2.5 animate-ping rounded-full bg-emerald-500" />
-            <h2 className="text-lg font-extrabold tracking-tight text-slate-800 sm:text-xl flex items-center gap-2">
-              📍 Plano de Distribución de Mesas
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            {/* Stats en tono claro con bordes suaves */}
-            <span className="rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600">
-              Total: <span className="font-bold text-slate-900">{tables.length}</span>
-            </span>
-            <span className="rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-              Libres: <span className="font-bold text-emerald-950">{mesaStats.libres}</span>
-            </span>
-            <span className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-700">
-              Ocupadas: <span className="font-bold text-rose-950">{mesaStats.ocupadas}</span>
-            </span>
-            <span className="rounded-lg bg-violet-50 border border-violet-200 px-3 py-1.5 text-xs font-semibold text-violet-800">
-              Reservadas: <span className="font-bold text-violet-950">{mesaStats.reservadas}</span>
-            </span>
-            <span className={`rounded-lg px-3 py-1.5 text-xs font-semibold border ${cajaAbierta
-              ? "bg-emerald-50 border-emerald-200 text-emerald-700"
-              : "bg-rose-50 border-rose-200 text-rose-700"
-              }`}>
-              Caja: {cajaAbierta ? "Abierta" : "Cerrada"}
-            </span>
-
-            {/* Botones Candado + Reorganizar en pantalla completa */}
-            {isAdmin && (
-              <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 p-0.5 shadow-inner">
-                <button
-                  type="button"
-                  onClick={toggleEditingPlano}
-                  className={`p-1.5 rounded-md border transition-all cursor-pointer ${
-                    isEditingPlano
-                      ? "border-amber-300 bg-amber-50 text-amber-700 ring-1 ring-amber-400/40 shadow-sm"
-                      : "border-transparent bg-transparent text-slate-600 hover:bg-white hover:border-slate-200 hover:text-slate-900"
-                  }`}
-                  title={isEditingPlano ? "🔓 Edición activa — Clic para bloquear y guardar plano en el servidor" : "🔒 Plano bloqueado — Clic para mover mesas"}
-                >
-                  {isEditingPlano
-                    ? <Unlock className="h-3.5 w-3.5 text-amber-600 animate-bounce" />
-                    : <Lock className="h-3.5 w-3.5" />
-                  }
-                </button>
-                {isEditingPlano && (
-                  <button
-                    type="button"
-                    onClick={() => reorganizarPlanoRef.current?.()}
-                    className="p-1.5 rounded-md border border-transparent bg-transparent text-slate-600 hover:bg-white hover:border-slate-200 hover:text-slate-900 transition-all cursor-pointer"
-                    title="🔄 Reorganizar mesas a la grilla por defecto"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            )}
-
-            {/* Botón Salir en tono claro premium */}
-            <button
-              type="button"
-              onClick={() => setPlanoFullScreen(false)}
-              className="ml-2 rounded-lg bg-slate-100 border border-slate-200 hover:bg-slate-200 active:scale-95 px-4 py-2 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 transition duration-150 ease-in-out shadow-sm cursor-pointer"
-              title="Salir de pantalla completa (Esc)"
-            >
-              <Minimize2 className="h-3.5 w-3.5 text-slate-600" />
-              Salir
-            </button>
-          </div>
-        </header>
-
-        {/* El plano ocupa TODO el espacio restante, eliminamos bordes y márgenes de tarjeta */}
-        <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-slate-50 relative">
-          <TablesMesasFloorPlan
-            tables={mesasPlanoList}
-            cajaAbierta={cajaAbierta}
-            isAdmin={isAdmin}
-            tableIllustration={tableIllustration}
-            activeTableMenu={activeTableMenu}
-            setActiveTableMenu={setActiveTableMenu}
-            onOpenPos={openPosView}
-            onOpenEdit={openEdit}
-            onRequestDelete={(id) => setConfirmDeleteTable({ open: true, id })}
-            isFullscreen={true}
-            isEditingPlano={isEditingPlano}
-            onRegisterReorganizar={(fn) => { reorganizarPlanoRef.current = fn; }}
-            onPositionsChange={(pos) => { latestPlanoPositionsRef.current = pos; }}
-          />
-        </div>
-      </div>
+      <TablesPlanoFullscreen
+        totalTables={tables.length}
+        mesaStats={mesaStats}
+        cajaAbierta={cajaAbierta}
+        isAdmin={isAdmin}
+        isEditingPlano={isEditingPlano}
+        toggleEditingPlano={toggleEditingPlano}
+        onReorganizarPlano={() => reorganizarPlanoRef.current?.()}
+        onExitFullscreen={() => setPlanoFullScreen(false)}
+        mesasPlanoList={mesasPlanoList}
+        tableIllustration={tableIllustration}
+        activeTableMenu={activeTableMenu}
+        setActiveTableMenu={setActiveTableMenu}
+        onOpenPos={openPosView}
+        onOpenEdit={openEdit}
+        onRequestDelete={(id) => setConfirmDeleteTable({ open: true, id })}
+        onRegisterReorganizar={(fn) => { reorganizarPlanoRef.current = fn; }}
+        onPositionsChange={(pos) => { latestPlanoPositionsRef.current = pos; }}
+      />
     );
   }
 

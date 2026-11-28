@@ -11,7 +11,7 @@ import { DeliveryCartPanel } from "../delivery/DeliveryCartPanel.jsx";
 import { DeliveryProductPicker } from "../delivery/DeliveryProductPicker.jsx";
 import { DeliveryCustomerModal } from "../delivery/DeliveryCustomerModal.jsx";
 import { PAGINATION } from "../constants/pagination.js";
-import { DEFAULT_TIPO_CAMBIO_USD } from "../utils/currency.js";
+import { DEFAULT_TIPO_CAMBIO_USD, formatCurrency } from "../utils/currency.js";
 import {
   PRECUENTA_PRINT_READY_INFO,
   openBackendPrintUrl,
