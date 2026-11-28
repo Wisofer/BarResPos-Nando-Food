@@ -1,4 +1,5 @@
 import React from "react";
+import { RefreshCw } from "lucide-react";
 
 export function CashierStatusCards({
   cajaAbierta,
@@ -6,6 +7,8 @@ export function CashierStatusCards({
   setShowApertura,
   showCierreForm,
   setShowCierreForm,
+  onRefresh,
+  processing = false,
 }) {
   if (!cajaAbierta && !showApertura) {
     return (
@@ -57,17 +60,35 @@ export function CashierStatusCards({
               <p className="text-xs font-semibold text-emerald-800/80 mt-0.5">Operando correctamente para la jornada del día.</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => setShowCierreForm(!showCierreForm)}
-            className={`rounded-xl px-4 py-2.5 text-xs font-bold transition shadow-sm active:scale-95 cursor-pointer ${
-              showCierreForm 
-                ? "bg-slate-700 hover:bg-slate-800 text-white" 
-                : "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200/50"
-            }`}
-          >
-            {showCierreForm ? "Ocultar arqueo" : "Cerrar turno de caja"}
-          </button>
+          <div className="flex items-center gap-2">
+            {onRefresh && (
+              <button
+                type="button"
+                disabled={processing}
+                onClick={() => onRefresh()}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                title="Recargar totales de caja desde el servidor"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${processing ? "animate-spin" : ""}`} />
+                Actualizar
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const next = !showCierreForm;
+                setShowCierreForm(next);
+                if (next && onRefresh) onRefresh();
+              }}
+              className={`rounded-xl px-4 py-2.5 text-xs font-bold transition shadow-sm active:scale-95 cursor-pointer ${
+                showCierreForm 
+                  ? "bg-slate-700 hover:bg-slate-800 text-white" 
+                  : "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200/50"
+              }`}
+            >
+              {showCierreForm ? "Ocultar arqueo" : "Cerrar turno de caja"}
+            </button>
+          </div>
         </div>
       </article>
     );

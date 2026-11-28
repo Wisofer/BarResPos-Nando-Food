@@ -72,6 +72,21 @@ export function CashierView({ currencySymbol = "C$" }) {
     preview?.totales?.MontoEsperado ??
     (Number(montoInicialActual || 0) + Number(totalEfectivo || 0));
   const cajaAbierta = estado?.abierta || estado?.estado === "Abierto";
+  const cierreIdActual =
+    preview?.cierre?.id ??
+    preview?.cierre?.Id ??
+    preview?.cierreId ??
+    preview?.CierreId ??
+    estado?.caja?.id ??
+    estado?.cierre?.id ??
+    null;
+
+  const handleVerCobrosTurno = cierreIdActual
+    ? () => {
+        setShowHistorial(true);
+        void loadDetalleCierre(cierreIdActual);
+      }
+    : undefined;
 
   return (
     <BackofficePageShell maxWidth="4xl" className="space-y-5">
@@ -87,6 +102,8 @@ export function CashierView({ currencySymbol = "C$" }) {
         setShowApertura={setShowApertura}
         showCierreForm={showCierreForm}
         setShowCierreForm={setShowCierreForm}
+        onRefresh={() => void loadAll(historialPage)}
+        processing={processing}
       />
 
       <CashierForms
@@ -116,6 +133,8 @@ export function CashierView({ currencySymbol = "C$" }) {
             montoEsperadoCalculado={montoEsperadoCalculado}
             montoInicialActual={montoInicialActual}
             currencySymbol={currencySymbol}
+            onVerCobrosTurno={handleVerCobrosTurno}
+            processing={processing}
           />
         </>
       )}

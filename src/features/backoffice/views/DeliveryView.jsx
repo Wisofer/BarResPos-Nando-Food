@@ -181,9 +181,9 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
     customerRef.current = customer;
   }, [customer]);
 
-  const loadDeliveryList = useCallback(async () => {
+  const loadDeliveryList = useCallback(async ({ silent = false } = {}) => {
     if (!mountedRef.current) return;
-    setListLoading(true);
+    if (!silent) setListLoading(true);
     try {
       const params = {
         page: 1,
@@ -199,10 +199,12 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
       seedClientsFromPastOrders(mapped);
     } catch (e) {
       if (!mountedRef.current) return;
-      snackbar.error(e?.message || "No se pudo cargar pedidos delivery.");
-      setListRows([]);
+      if (!silent) {
+        snackbar.error(e?.message || "No se pudo cargar pedidos delivery.");
+        setListRows([]);
+      }
     } finally {
-      if (mountedRef.current) setListLoading(false);
+      if (mountedRef.current && !silent) setListLoading(false);
     }
   }, [listSearch, snackbar]);
 
@@ -213,6 +215,28 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
     setLoading: setListLoading,
     debounceMs: 300,
   });
+
+  // Refresco automático silencioso cada 5s en la lista de Delivery (especialmente útil para tablets en red local)
+  useEffect(() => {
+    if (openBuilder) return;
+    const refreshIfVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      void loadDeliveryList({ silent: true });
+    };
+    const timer = setInterval(refreshIfVisible, 5000);
+    const onFocusOrVisible = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        refreshIfVisible();
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [openBuilder, loadDeliveryList]);
 
   const closeDeliveryBuilderToList = useCallback(() => {
     requestImmediateRefetch();

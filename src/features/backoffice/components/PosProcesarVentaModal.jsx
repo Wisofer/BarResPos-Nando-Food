@@ -266,6 +266,12 @@ function PosProcesarVentaForm({
             </label>
           </div>
 
+          {tipoPago !== "Efectivo" && (
+            <div className="mt-2 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-800">
+              Método seleccionado: <span className="uppercase font-extrabold">{tipoPago}</span> — Este monto se registrará como pago electrónico (no suma al efectivo en gaveta).
+            </div>
+          )}
+
           {tipoPago === "Efectivo" && recibidoCordobas + 1e-6 < totalAPagarCordobas && (
             <p className="mt-2 text-xs font-medium text-red-600">El efectivo recibido debe ser mayor o igual al total a pagar.</p>
           )}
@@ -283,10 +289,16 @@ function PosProcesarVentaForm({
           <button
             type="submit"
             disabled={busy || (tipoPago === "Efectivo" && recibidoCordobas + 1e-6 < totalAPagarCordobas)}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 py-2.5 text-sm font-semibold text-white hover:bg-amber-600 disabled:opacity-50"
+            className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-50 transition-colors ${
+              tipoPago === "Efectivo"
+                ? "bg-emerald-600 hover:bg-emerald-700"
+                : tipoPago === "Tarjeta"
+                  ? "bg-blue-600 hover:bg-blue-700"
+                  : "bg-violet-600 hover:bg-violet-700"
+            }`}
           >
             {busy ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden /> : null}
-            {busy ? "Cobrando…" : "Cobrar"}
+            {busy ? "Cobrando…" : `Cobrar · ${tipoPago.toUpperCase()}`}
           </button>
         </div>
       </form>

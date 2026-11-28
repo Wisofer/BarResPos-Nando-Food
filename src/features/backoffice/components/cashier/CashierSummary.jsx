@@ -1,4 +1,5 @@
 import React from "react";
+import { ListChecks } from "lucide-react";
 import { formatCurrency } from "../../utils/currency.js";
 
 export function CashierSummary({
@@ -10,6 +11,8 @@ export function CashierSummary({
   montoEsperadoCalculado,
   montoInicialActual,
   currencySymbol,
+  onVerCobrosTurno,
+  processing = false,
 }) {
   const efectivo = Number(totalEfectivo || 0);
   const tarjeta = Number(totalTarjeta || 0);
@@ -21,9 +24,22 @@ export function CashierSummary({
 
   return (
     <article className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <div className="flex items-center gap-2 mb-4">
-        <span className="text-lg">📊</span>
-        <h3 className="text-base font-extrabold text-slate-800 tracking-tight">Resumen del Día</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div className="flex items-center gap-2">
+          <span className="text-lg">📊</span>
+          <h3 className="text-base font-extrabold text-slate-800 tracking-tight">Resumen del Día</h3>
+        </div>
+        {onVerCobrosTurno && (
+          <button
+            type="button"
+            disabled={processing}
+            onClick={onVerCobrosTurno}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 px-3 py-1.5 text-xs font-bold text-indigo-700 transition cursor-pointer disabled:opacity-50"
+          >
+            <ListChecks className="h-3.5 w-3.5" />
+            Ver cobros de este turno
+          </button>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -63,6 +79,11 @@ export function CashierSummary({
           <p className="mt-1.5 text-xl font-extrabold tabular-nums text-indigo-950">
             {formatCurrency(tarjetaMasTransf, currencySymbol)}
           </p>
+          {(tarjeta > 0 || transf > 0) && (
+            <p className="mt-1 text-[10px] font-semibold text-indigo-700/80 tabular-nums">
+              Tarj: {formatCurrency(tarjeta, currencySymbol)} · Transf: {formatCurrency(transf, currencySymbol)}
+            </p>
+          )}
         </div>
       </div>
 

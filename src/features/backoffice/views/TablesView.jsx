@@ -295,13 +295,26 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       })
       .finally(() => mounted && setLoading(false));
 
-    const pollTimer = setInterval(() => {
-      if (mounted) loadTables().catch(() => {});
-    }, 15000);
+    const refreshVisibleTables = () => {
+      if (!mounted) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      loadTables().catch(() => {});
+    };
+
+    const pollTimer = setInterval(refreshVisibleTables, 4000);
+    const onFocusOrVisible = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") {
+        refreshVisibleTables();
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
 
     return () => {
       mounted = false;
       clearInterval(pollTimer);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

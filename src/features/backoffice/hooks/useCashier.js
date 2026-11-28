@@ -93,6 +93,20 @@ export function useCashier(currencySymbol = "C$") {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible" && !processing) {
+        void loadAll();
+      }
+    };
+    window.addEventListener("focus", refreshIfVisible);
+    document.addEventListener("visibilitychange", refreshIfVisible);
+    return () => {
+      window.removeEventListener("focus", refreshIfVisible);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
+    };
+  }, [loadAll, processing]);
+
   const handleAperturaCaja = async (e) => {
     if (e) e.preventDefault();
     const monto = Number(montoInicial);
