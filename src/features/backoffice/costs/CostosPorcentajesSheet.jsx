@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Plus, Percent } from 'lucide-react';
+import { ArrowLeft, Plus, Percent, Download, Loader2 } from 'lucide-react';
 
 const NO_SPINNER_CLASS =
   '[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none';
@@ -9,6 +9,8 @@ export default function CostosPorcentajesSheet({
   onBackHome,
   onUpdateRow,
   onAddRow,
+  onImportVentasReales,
+  importingVentas = false,
 }) {
   if (!porcentajesInfo) return null;
 
@@ -27,7 +29,7 @@ export default function CostosPorcentajesSheet({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className="space-y-4">
       {/* Cabecera Limpia */}
       <div className="rounded-[24px] border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
@@ -43,16 +45,27 @@ export default function CostosPorcentajesSheet({
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-lg sm:text-xl font-extrabold text-slate-800 tracking-tight">
-                Porcentajes de Ventas y Prorrateo (G/V)
+                Distribución de Ventas Mensuales (Peso por Plato)
               </h2>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Define las unidades vendidas cada 15 y 30 días para distribuir proporcionalmente la nómina y los gastos fijos
+              Indica cuántas unidades vendes cada 15 y 30 días (o impórtalas del POS) para repartir justamente los sueldos y gastos fijos del local
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          {onImportVentasReales && (
+            <button
+              type="button"
+              disabled={importingVentas}
+              onClick={() => void onImportVentasReales()}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 hover:bg-indigo-100 px-3.5 py-2 text-xs font-bold text-indigo-700 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {importingVentas ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              Importar ventas reales del POS
+            </button>
+          )}
           <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 px-3.5 py-2 text-right">
             <span className="block text-[10px] font-bold uppercase tracking-wider text-indigo-400">
               Total 15 Días
@@ -86,7 +99,14 @@ export default function CostosPorcentajesSheet({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {porcentajesInfo.rows.map((row) => {
+              {porcentajesInfo.rows.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 px-4 text-center text-sm text-slate-400">
+                    Aún no hay platos registrados. Crea categorías y platos en «Categorías y Recetas» para asignar sus ventas mensuales.
+                  </td>
+                </tr>
+              ) : (
+                porcentajesInfo.rows.map((row) => {
                 const isActive = row.days30 > 0 || (row.name && row.name.trim() !== '');
                 return (
                   <tr
@@ -146,7 +166,8 @@ export default function CostosPorcentajesSheet({
                     </td>
                   </tr>
                 );
-              })}
+              })
+              )}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-slate-200 bg-slate-50 font-extrabold text-slate-900 text-xs sm:text-sm">

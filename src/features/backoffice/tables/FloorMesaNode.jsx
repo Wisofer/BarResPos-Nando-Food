@@ -1,6 +1,6 @@
 import React, { useRef, useCallback } from "react";
 import Draggable from "react-draggable";
-import { MoreVertical, Pencil, Trash2, Lock, GripVertical } from "lucide-react";
+import { MoreVertical, Pencil, Trash2, Lock } from "lucide-react";
 import { useMesaResize } from "./hooks/useMesaResize.js";
 import { MESA_PLANO_BASE_H, MESA_PLANO_BASE_W } from "../utils/mesaPlanoLayout.js";
 
@@ -65,7 +65,7 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
   return (
     <Draggable
       nodeRef={nodeRef}
-      handle=".mesa-plano-handle"
+      cancel="[data-no-drag], [data-plano-resize-handle], [data-table-menu-trigger]"
       position={{ x: position.x, y: position.y }}
       bounds="parent"
       disabled={resizing || !isEditing}
@@ -91,8 +91,9 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
           }}
         >
           <div
-            className={`group relative h-full w-[6.875rem] overflow-hidden rounded-lg border transition-all duration-300 ${localShell} ${cajaAbierta ? "" : "opacity-90"}
-            active:scale-[1.04] active:shadow-2xl active:shadow-slate-900/25 active:z-50 active:-translate-y-0.5`}
+            className={`group relative h-full w-[6.875rem] overflow-hidden rounded-lg border transition-all duration-300 ${localShell} ${cajaAbierta ? "" : "opacity-90"} ${
+              isEditing ? "cursor-grab active:cursor-grabbing touch-none" : ""
+            } active:scale-[1.04] active:shadow-2xl active:shadow-slate-900/25 active:z-50 active:-translate-y-0.5`}
           >
             {!cajaAbierta && <div className="pointer-events-none absolute inset-0 z-20 rounded-lg bg-slate-950/[0.03] backdrop-blur-[0.5px]" />}
 
@@ -107,10 +108,6 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
                     : "border-slate-100 bg-slate-50/40"
               }`}
             >
-              {isEditing && (
-                <GripVertical className="h-2.5 w-2.5 shrink-0 text-amber-500 animate-pulse transition-opacity duration-200" />
-              )}
-              
               <span className="relative flex h-1.5 w-1.5 shrink-0">
                 {pulseClass && (
                   <span className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${pulseClass}`}></span>
@@ -133,7 +130,7 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
 
             {isAdmin && isEditing && (
               <>
-                <div className="absolute right-1 top-7 z-30 hidden gap-1 opacity-0 pointer-events-none transition-all duration-200 group-hover:opacity-100 group-hover:pointer-events-auto lg:flex">
+                <div data-no-drag className="absolute right-1 top-7 z-30 hidden gap-1 opacity-0 pointer-events-none transition-all duration-200 group-hover:opacity-100 group-hover:pointer-events-auto lg:flex">
                   <button
                     type="button"
                     onClick={(e) => {
@@ -161,7 +158,7 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
                     <Trash2 className="h-2.5 w-2.5" />
                   </button>
                 </div>
-                <div className="absolute right-1 top-7 z-30 lg:hidden">
+                <div data-no-drag className="absolute right-1 top-7 z-30 lg:hidden">
                   <button
                     type="button"
                     aria-label="Acciones"
@@ -212,16 +209,19 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
               }}
               onDoubleClick={(e) => {
                 e.stopPropagation();
-                if (cajaAbierta) onOpenPos(table);
+                if (cajaAbierta && !isEditing) onOpenPos(table);
               }}
               disabled={!cajaAbierta}
-              className="relative z-10 flex w-full flex-col items-center px-1.5 pb-1 pt-1.5 disabled:cursor-not-allowed"
+              className={`relative z-10 flex w-full flex-col items-center px-1.5 pb-1 pt-1.5 disabled:cursor-not-allowed ${
+                isEditing ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
+              }`}
             >
               <div className="w-full overflow-hidden rounded group/img mb-1">
-                <img 
-                  src={tableIllustration} 
-                  alt={`Mesa ${table.displayId}`} 
-                  className="h-11 w-full object-contain transition-transform duration-500 ease-out group-hover/img:scale-110" 
+                <img
+                  src={tableIllustration}
+                  alt={`Mesa ${table.displayId}`}
+                  draggable={false}
+                  className="h-11 w-full object-contain transition-transform duration-500 ease-out group-hover/img:scale-110 pointer-events-none select-none"
                   style={{
                     filter: isOcupada 
                       ? "sepia(1) saturate(4) hue-rotate(-50deg) brightness(0.95)" 

@@ -71,6 +71,21 @@ export default function CostosRecipeSheet({
     onUpdateRecipe(recipe.id, { workers: updated });
   };
 
+  const handleAddWorkerRow = () => {
+    const nextIdx = (recipe.workers?.length || 0) + 1;
+    onUpdateRecipe(recipe.id, {
+      workers: [
+        ...(recipe.workers || []),
+        { id: `w-${Date.now()}-${nextIdx}`, name: `Trabajador ${nextIdx}`, amount: 0 },
+      ],
+    });
+  };
+
+  const handleRemoveWorkerRow = (index) => {
+    if ((recipe.workers?.length || 0) <= 1) return;
+    onUpdateRecipe(recipe.id, { workers: recipe.workers.filter((_, idx) => idx !== index) });
+  };
+
   const handleExpenseChange = (index, field, val) => {
     const updated = recipe.monthlyExpenses.map((e, idx) =>
       idx === index
@@ -78,6 +93,23 @@ export default function CostosRecipeSheet({
         : e
     );
     onUpdateRecipe(recipe.id, { monthlyExpenses: updated });
+  };
+
+  const handleAddExpenseRow = () => {
+    const nextIdx = (recipe.monthlyExpenses?.length || 0) + 1;
+    onUpdateRecipe(recipe.id, {
+      monthlyExpenses: [
+        ...(recipe.monthlyExpenses || []),
+        { id: `exp-${Date.now()}-${nextIdx}`, name: '', amount: 0 },
+      ],
+    });
+  };
+
+  const handleRemoveExpenseRow = (index) => {
+    if ((recipe.monthlyExpenses?.length || 0) <= 1) return;
+    onUpdateRecipe(recipe.id, {
+      monthlyExpenses: recipe.monthlyExpenses.filter((_, idx) => idx !== index),
+    });
   };
 
   const handleCustomMarginChange = (val) => {
@@ -122,14 +154,14 @@ export default function CostosRecipeSheet({
           </div>
         </div>
 
-        {/* Controles Superiores: Productos por generar (C4) y Porcentaje G/V (G4) */}
+        {/* Controles Superiores: Ventas estimadas al mes y Peso en ventas */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-3 rounded-xl border border-slate-200/90 bg-slate-50/70 px-3.5 py-2">
             <div>
               <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Productos por generar
+                Ventas estimadas al mes
               </span>
-              <span className="text-[11px] text-slate-500">Meta mensual (30 días)</span>
+              <span className="text-[11px] text-slate-500">Unidades en 30 días</span>
             </div>
             <input
               type="number"
@@ -140,12 +172,15 @@ export default function CostosRecipeSheet({
             />
           </div>
 
-          <div className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2">
+          <div
+            className="flex items-center gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-2"
+            title="Porcentaje de los gastos fijos del restaurante que paga este plato según sus ventas"
+          >
             <div>
               <span className="block text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                Porcentaje G/V
+                Peso en tus ventas
               </span>
-              <span className="text-[11px] text-indigo-600/80">Prorrateo absorbido</span>
+              <span className="text-[11px] text-indigo-600/80">Gastos fijos que absorbe</span>
             </div>
             <span className="rounded-lg bg-white border border-indigo-200/80 px-3 py-1.5 text-sm font-black text-indigo-700">
               {calc.pctPercent.toFixed(1)}%
@@ -159,11 +194,16 @@ export default function CostosRecipeSheet({
         {/* COLUMNA 1 (5 cols): COSTOS DIRECTOS (Materia Prima e Ingredientes) */}
         <div className="lg:col-span-5 rounded-[22px] border border-slate-200/80 bg-white shadow-sm overflow-hidden">
           <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-            <div className="flex items-center gap-2">
-              <Utensils size={16} className="text-indigo-600" />
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                Costos Directos (Ingredientes)
-              </h3>
+            <div>
+              <div className="flex items-center gap-2">
+                <Utensils size={16} className="text-indigo-600" />
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                  1. Ingredientes (por 1 plato)
+                </h3>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Anota cuánto cuesta la porción usada en 1 unidad
+              </p>
             </div>
             <button
               type="button"
@@ -248,37 +288,57 @@ export default function CostosRecipeSheet({
         <div className="lg:col-span-4 space-y-4">
           {/* Sub-tarjeta 1: Costos Indirectos (Nómina) */}
           <div className="rounded-[22px] border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 gap-2">
               <div className="flex items-center gap-2">
                 <Users size={15} className="text-violet-600" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Costos Indirectos (Nómina)
+                  2. Sueldos del Mes (Nómina)
                 </h3>
               </div>
-              <span className="text-[11px] font-bold text-slate-400">
-                Total: C$ {calc.totalWorkers.toLocaleString('en-US')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-400">
+                  C$ {calc.totalWorkers.toLocaleString('en-US')}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddWorkerRow}
+                  className="inline-flex items-center gap-1 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <Plus size={12} />
+                  Fila
+                </button>
+              </div>
             </div>
 
             <div className="divide-y divide-slate-100 text-xs">
               {calc.workers.map((w, idx) => (
-                <div key={w.id || idx} className="flex items-center justify-between px-3 py-1.5">
+                <div key={w.id || idx} className="flex items-center justify-between px-3 py-1.5 group gap-1">
                   <input
                     type="text"
                     value={w.name}
+                    placeholder={`Trabajador ${idx + 1}...`}
                     onChange={(e) => handleWorkerChange(idx, 'name', e.target.value)}
-                    className="flex-1 font-semibold text-slate-700 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50"
+                    className="flex-1 min-w-0 font-semibold text-slate-700 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50"
                   />
-                  <div className="flex items-center gap-1 w-28">
+                  <div className="flex items-center gap-1 w-24 shrink-0">
                     <span className="text-[11px] text-slate-400">C$</span>
                     <input
                       type="number"
                       step="100"
-                      value={w.amount}
+                      value={w.amount === 0 ? '' : w.amount}
+                      placeholder="0"
                       onChange={(e) => handleWorkerChange(idx, 'amount', e.target.value)}
                       className={`w-full text-right font-bold text-slate-800 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50 ${NO_SPINNER_CLASS}`}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveWorkerRow(idx)}
+                    className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 transition-opacity shrink-0"
+                    title="Eliminar fila"
+                  >
+                    <Trash2 size={13} />
+                  </button>
                 </div>
               ))}
             </div>
@@ -295,37 +355,57 @@ export default function CostosRecipeSheet({
 
           {/* Sub-tarjeta 2: Gastos Mensuales (Servicios) */}
           <div className="rounded-[22px] border border-slate-200/80 bg-white shadow-sm overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/50 gap-2">
               <div className="flex items-center gap-2">
                 <Building2 size={15} className="text-emerald-600" />
                 <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">
-                  Gastos Mensuales
+                  3. Gastos Fijos del Local
                 </h3>
               </div>
-              <span className="text-[11px] font-bold text-slate-400">
-                Total: C$ {calc.totalMonthlyExpenses.toLocaleString('en-US')}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[11px] font-bold text-slate-400">
+                  C$ {calc.totalMonthlyExpenses.toLocaleString('en-US')}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddExpenseRow}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2 py-1 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <Plus size={12} />
+                  Fila
+                </button>
+              </div>
             </div>
 
             <div className="divide-y divide-slate-100 text-xs">
               {calc.monthlyExpenses.map((exp, idx) => (
-                <div key={exp.id || idx} className="flex items-center justify-between px-3 py-1">
+                <div key={exp.id || idx} className="flex items-center justify-between px-3 py-1 group gap-1">
                   <input
                     type="text"
                     value={exp.name}
+                    placeholder={`Gasto ${idx + 1}...`}
                     onChange={(e) => handleExpenseChange(idx, 'name', e.target.value)}
-                    className="flex-1 font-semibold text-slate-700 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50"
+                    className="flex-1 min-w-0 font-semibold text-slate-700 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50"
                   />
-                  <div className="flex items-center gap-1 w-28">
+                  <div className="flex items-center gap-1 w-24 shrink-0">
                     <span className="text-[11px] text-slate-400">C$</span>
                     <input
                       type="number"
                       step="100"
-                      value={exp.amount}
+                      value={exp.amount === 0 ? '' : exp.amount}
+                      placeholder="0"
                       onChange={(e) => handleExpenseChange(idx, 'amount', e.target.value)}
                       className={`w-full text-right font-bold text-slate-800 bg-transparent focus:outline-none px-1 py-0.5 rounded focus:bg-slate-50 ${NO_SPINNER_CLASS}`}
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveExpenseRow(idx)}
+                    className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-rose-500 transition-opacity shrink-0"
+                    title="Eliminar fila"
+                  >
+                    <Trash2 size={13} />
+                  </button>
                 </div>
               ))}
             </div>
@@ -398,28 +478,30 @@ export default function CostosRecipeSheet({
               )}
             </div>
 
-            <div className="p-3.5 space-y-2.5">
+            <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2.5">
               {calc.scenarios.map((sc) => {
+                const isPresetDup = sc.editable && [20, 25, 30].includes(Number(sc.marginPercent));
                 const isSelectedOfficial =
+                  !isPresetDup &&
                   officialGainPercent !== null &&
                   Math.abs(Number(officialGainPercent) - Number(sc.marginPercent)) < 0.05;
 
                 return (
                   <div
                     key={sc.id}
-                    className={`rounded-xl border p-3 transition-all ${
+                    className={`rounded-xl border p-2.5 flex flex-col justify-between transition-all ${
                       sc.editable
                         ? 'border-indigo-200 bg-indigo-50/40'
                         : 'border-slate-200/80 bg-slate-50/40'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-start justify-between gap-1">
                       <div>
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          {sc.editable ? '% Personalizado' : '% de Ganancia'}
+                        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          {sc.editable ? 'Personalizado' : 'Margen'}
                         </span>
                         {sc.editable ? (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white px-2 py-0.5">
+                          <div className="mt-0.5 inline-flex items-center gap-0.5 rounded-lg border border-indigo-300 bg-white px-1.5 py-0.5">
                             <input
                               type="number"
                               min="1"
@@ -427,33 +509,33 @@ export default function CostosRecipeSheet({
                               step="0.5"
                               value={sc.marginPercent}
                               onChange={(e) => handleCustomMarginChange(e.target.value)}
-                              className={`w-12 text-center text-sm font-black text-indigo-700 bg-transparent focus:outline-none ${NO_SPINNER_CLASS}`}
+                              className={`w-10 text-center text-xs font-black text-indigo-700 bg-transparent focus:outline-none ${NO_SPINNER_CLASS}`}
                             />
-                            <span className="text-xs font-black text-indigo-700">%</span>
+                            <span className="text-[11px] font-black text-indigo-700">%</span>
                           </div>
                         ) : (
                           <span className="text-sm font-extrabold text-slate-800">
-                            {sc.marginPercent} %
+                            {sc.marginPercent}%
                           </span>
                         )}
                       </div>
 
                       <div className="text-right">
-                        <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Precio de Venta
+                        <span className="block text-[9px] font-bold uppercase tracking-wider text-slate-400">
+                          Precio
                         </span>
-                        <span className="text-base font-black text-rose-600">
+                        <span className="text-sm font-black text-rose-600">
                           C$ {sc.price.toFixed(2)}
                         </span>
                       </div>
                     </div>
 
                     {onApplyMarginToPrecios && (
-                      <div className="mt-2 pt-2 border-t border-slate-200/60 flex justify-end">
+                      <div className="mt-2 pt-2 border-t border-slate-200/60">
                         <button
                           type="button"
                           onClick={() => onApplyMarginToPrecios(recipe.id, sc.marginPercent)}
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer ${
+                          className={`w-full inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-[10px] font-bold transition-colors cursor-pointer ${
                             isSelectedOfficial
                               ? 'bg-emerald-100 text-emerald-800'
                               : 'bg-white border border-slate-200 text-slate-600 hover:border-indigo-300 hover:text-indigo-600'
@@ -461,10 +543,10 @@ export default function CostosRecipeSheet({
                         >
                           {isSelectedOfficial ? (
                             <>
-                              <Check size={12} /> Fijado en Precios ({sc.marginPercent}%)
+                              <Check size={11} /> Fijado ({sc.marginPercent}%)
                             </>
                           ) : (
-                            <>Fijar {sc.marginPercent}% en Precios Oficiales</>
+                            <>Fijar {sc.marginPercent}%</>
                           )}
                         </button>
                       </div>

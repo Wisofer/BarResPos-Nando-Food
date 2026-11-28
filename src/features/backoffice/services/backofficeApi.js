@@ -350,4 +350,11 @@ export const backofficeApi = {
     return data;
   },
   listAuditoria: (params) => api.get(`/api/v1/auditoria${qs(params)}`),
+
+  /** Costos, Escandallos & Recetas (SQLite persistente) */
+  getCostosEstado: () => api.get("/api/v1/costos/estado"),
+  saveCostosEstado: (datosJson) => api.put("/api/v1/costos/estado", { datosJson }),
+  clearCostosEstado: () => api.delete("/api/v1/costos/estado"),
+  getCostosVentasReales: () => api.get("/api/v1/costos/ventas-reales"),
+  aplicarCostosPrecioPos: (body) => api.post("/api/v1/costos/aplicar-precio-pos", body),
 };

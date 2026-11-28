@@ -50,7 +50,7 @@ export default function CostosCalculadoraSheet({
               Simulador y Calculadora de Utilidades
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Ingresa las unidades vendidas por producto para proyectar ventas brutas, costos operativos y ganancia neta
+              Escribe cuántas unidades planeas vender en el mes (o carga tus metas) para ver tus ventas, costos y ganancia neta libre
             </p>
           </div>
         </div>
@@ -93,7 +93,14 @@ export default function CostosCalculadoraSheet({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {calculadoraInfo.rows.map((row) => {
+                {calculadoraInfo.rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="py-12 px-4 text-center text-sm text-slate-400">
+                      Aún no hay platos registrados. Crea categorías y platos en «Categorías y Recetas» para simular ventas y utilidades.
+                    </td>
+                  </tr>
+                ) : (
+                  calculadoraInfo.rows.map((row) => {
                   const hasSales = row.ventas > 0;
                   return (
                     <tr
@@ -143,7 +150,8 @@ export default function CostosCalculadoraSheet({
                       </td>
                     </tr>
                   );
-                })}
+                })
+                )}
               </tbody>
               <tfoot>
                 <tr className="border-t-2 border-slate-200 bg-slate-50 font-black text-slate-900 text-xs sm:text-sm">

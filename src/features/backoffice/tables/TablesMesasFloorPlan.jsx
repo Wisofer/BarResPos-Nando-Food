@@ -127,7 +127,10 @@ export function TablesMesasFloorPlan({
         )}
         <div
           className="relative"
-          style={{ width: planContentSize.width, height: planContentSize.height }}
+          style={{
+            width: `max(100%, ${planContentSize.width}px)`,
+            height: `max(100%, ${planContentSize.height}px)`,
+          }}
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setSelectedMesaId(null);
           }}

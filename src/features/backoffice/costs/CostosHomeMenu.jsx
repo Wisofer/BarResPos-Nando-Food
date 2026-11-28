@@ -259,14 +259,63 @@ export default function CostosHomeMenu({
 
       {/* Cuadrícula Minimalista y Uniforme de Categorías (Con menú de 3 puntitos ⋮) */}
       {filteredCategories.length === 0 ? (
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-12 text-center shadow-xs">
-          <div className="mx-auto h-11 w-11 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-3">
-            <Layers size={22} />
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-8 sm:p-12 text-center shadow-xs">
+          <div className="mx-auto h-12 w-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 mb-3">
+            <Layers size={24} />
           </div>
-          <h3 className="text-sm font-bold text-slate-800">No se encontraron categorías</h3>
-          <p className="text-xs text-slate-500 mt-1">
-            Crea una nueva categoría con el botón «Nueva Categoría».
+          <h3 className="text-base font-extrabold text-slate-800">
+            {searchQuery.trim() || typeFilter !== 'all'
+              ? 'No se encontraron categorías con ese filtro'
+              : 'Empieza tu recetario y cálculo de costos en 3 pasos'}
+          </h3>
+          <p className="text-xs text-slate-500 mt-1 max-w-lg mx-auto">
+            {searchQuery.trim() || typeFilter !== 'all'
+              ? 'Prueba buscando con otro nombre o cambiando el filtro superior.'
+              : 'Calcula el costo real de cada plato sumando sus ingredientes más su parte justa de sueldos, luz, gas y alquiler.'}
           </p>
+
+          {!searchQuery.trim() && typeFilter === 'all' && (
+            <>
+              <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white text-xs font-black mb-2">
+                    1
+                  </span>
+                  <p className="text-xs font-extrabold text-slate-800">Crea una categoría y plato</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Ej. Pizzas, Hamburguesas o Bebidas.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-white text-xs font-black mb-2">
+                    2
+                  </span>
+                  <p className="text-xs font-extrabold text-slate-800">Anota ingredientes y gastos</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Ingresa lo que cuesta 1 plato y los gastos fijos del mes.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-white text-xs font-black mb-2">
+                    3
+                  </span>
+                  <p className="text-xs font-extrabold text-slate-800">Fija precios y calcula ganancias</p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    Aplica el precio al POS y simula tu utilidad neta.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={openNewCategoryModal}
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm transition-all cursor-pointer active:scale-95"
+              >
+                <FolderPlus size={15} />
+                Crear Primera Categoría
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
@@ -487,25 +536,30 @@ export default function CostosHomeMenu({
 
       {/* MODAL: Agregar Plato a una Categoría */}
       {recipeModal.open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-              <h3 className="text-base font-extrabold text-slate-800">
-                Nuevo Plato en {recipeModal.categoryName}
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 sm:p-7 shadow-2xl">
+            <div className="flex items-start justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-800">
+                  Nuevo Plato en «{recipeModal.categoryName}»
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Completa estos datos básicos y luego pasa a anotar sus ingredientes.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setRecipeModal((prev) => ({ ...prev, open: false }))}
-                className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"
+                className="h-8 w-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center shrink-0 cursor-pointer"
               >
                 <X size={16} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveNewRecipe} className="mt-4 space-y-4">
+            <form onSubmit={handleSaveNewRecipe} className="mt-5 space-y-5">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Nombre del Plato *
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+                  1. Nombre del Plato *
                 </label>
                 <input
                   type="text"
@@ -513,57 +567,113 @@ export default function CostosHomeMenu({
                   autoFocus
                   value={recipeModal.name}
                   onChange={(e) => setRecipeModal((prev) => ({ ...prev, name: e.target.value }))}
-                  placeholder="Ej. Hamburguesa Doble Tocino"
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
+                  placeholder="Ej. Pizza Pepperoni, Hamburguesa Especial..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/40 focus:bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 focus:outline-none transition-all"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Meta 30 Días (Uds)
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={recipeModal.batchQty}
-                    onChange={(e) =>
-                      setRecipeModal((prev) => ({ ...prev, batchQty: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  />
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-800">
+                      2. Ventas estimadas al mes (30 días)
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      ¿Cuántas unidades calculas vender al mes? (Reparte luz, gas y sueldos)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min="1"
+                      value={recipeModal.batchQty}
+                      onChange={(e) =>
+                        setRecipeModal((prev) => ({ ...prev, batchQty: e.target.value }))
+                      }
+                      className="w-20 rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-sm font-black text-slate-900 focus:border-indigo-500 focus:outline-none"
+                    />
+                    <span className="text-xs font-bold text-slate-500">uds</span>
+                  </div>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    % Ganancia Oficial
-                  </label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="95"
-                    step="0.5"
-                    value={recipeModal.gainPercent}
-                    onChange={(e) =>
-                      setRecipeModal((prev) => ({ ...prev, gainPercent: e.target.value }))
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none"
-                  />
+                <div className="flex flex-wrap gap-1.5">
+                  {[
+                    { qty: 30, label: '30 (1/día)' },
+                    { qty: 60, label: '60 (2/día)' },
+                    { qty: 150, label: '150 (5/día)' },
+                    { qty: 300, label: '300 (10/día)' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.qty}
+                      type="button"
+                      onClick={() => setRecipeModal((prev) => ({ ...prev, batchQty: opt.qty }))}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        Number(recipeModal.batchQty) === opt.qty
+                          ? 'bg-indigo-600 text-white border-indigo-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-800">
+                      3. % de Ganancia deseada
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      Porcentaje de utilidad libre que quieres ganar sobre el costo real
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <input
+                      type="number"
+                      min="1"
+                      max="95"
+                      step="0.5"
+                      value={recipeModal.gainPercent}
+                      onChange={(e) =>
+                        setRecipeModal((prev) => ({ ...prev, gainPercent: e.target.value }))
+                      }
+                      className="w-20 rounded-xl border border-slate-200 bg-white px-3 py-2 text-center text-sm font-black text-emerald-700 focus:border-indigo-500 focus:outline-none"
+                    />
+                    <span className="text-xs font-bold text-slate-500">%</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {[20, 25, 30, 35, 40].map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      onClick={() => setRecipeModal((prev) => ({ ...prev, gainPercent: pct }))}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        Number(recipeModal.gainPercent) === pct
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : 'bg-white text-slate-600 border-slate-200 hover:border-emerald-300'
+                      }`}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setRecipeModal((prev) => ({ ...prev, open: false }))}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50"
+                  className="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-4 py-2 text-xs font-bold text-white shadow-xs"
+                  className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-bold text-white shadow-sm cursor-pointer active:scale-95 transition-all"
                 >
-                  Crear y Configurar
+                  Crear y Configurar Receta →
                 </button>
               </div>
             </form>
