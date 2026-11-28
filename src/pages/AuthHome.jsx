@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../contexts/AuthContext";
 import { useSnackbar } from "../contexts/SnackbarContext.jsx";
 import { TicketPreviewModal } from "../components/ui/TicketPreviewModal.jsx";
@@ -20,7 +20,8 @@ import { DeliveryView } from "../features/backoffice/views/DeliveryView.jsx";
 import { KitchenView } from "../features/backoffice/views/KitchenView.jsx";
 import { OrdersView } from "../features/backoffice/views/OrdersView.jsx";
 import { ProductsView } from "../features/backoffice/views/ProductsView.jsx";
-import { CostosView } from "../features/backoffice/views/CostosView.jsx";
+import { usePosRealtime } from "../features/backoffice/hooks/usePosRealtime.js";
+const CostosView = lazy(() => import("../features/backoffice/views/CostosView.jsx"));
 import { ProvidersView } from "../features/backoffice/providers/ProvidersView.jsx";
 import { ReportsView } from "../features/backoffice/views/ReportsView.jsx";
 import { SettingsView } from "../features/backoffice/views/SettingsView.jsx";
@@ -272,6 +273,10 @@ export function AuthHome() {
     }
   }, [snackbar]);
 
+  usePosRealtime("catalogo", () => {
+    window.dispatchEvent(new Event("barrest-inventory-updated"));
+  });
+
   useEffect(() => {
     /* eslint-disable react-hooks/set-state-in-effect */
     void refreshLowStock();
@@ -378,12 +383,20 @@ export function AuthHome() {
             </header>
           )}
           <div className="flex min-h-0 flex-1 flex-col">
-            <ActiveView 
-              currencySymbol={currencySymbol} 
-              exchangeRate={tipoCambio} 
-              activeView={activeView}
-              openView={openView}
-            />
+            <Suspense
+              fallback={
+                <div className="flex flex-1 items-center justify-center p-8 text-sm font-medium text-slate-500">
+                  Cargando módulo...
+                </div>
+              }
+            >
+              <ActiveView 
+                currencySymbol={currencySymbol} 
+                exchangeRate={tipoCambio} 
+                activeView={activeView}
+                openView={openView}
+              />
+            </Suspense>
           </div>
         </section>
       </div>

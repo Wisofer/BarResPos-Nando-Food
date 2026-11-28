@@ -4,6 +4,7 @@ import { PAGINATION } from "../constants/pagination.js";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { formatDiffForMessage } from "../utils/cashierArqueo.js";
 import { normalizarDetalleCierreResponse } from "../utils/caja.js";
+import { usePosRealtime } from "./usePosRealtime.js";
 
 function isEmptyGuardadoPending(row) {
   const estado = String(row?.estado ?? row?.Estado ?? "").toLowerCase();
@@ -92,6 +93,12 @@ export function useCashier(currencySymbol = "C$") {
     // Carga inicial única; el resto va por loadAll(n) al paginar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  usePosRealtime("caja", () => {
+    if (!processing) {
+      void loadAll();
+    }
+  });
 
   useEffect(() => {
     const refreshIfVisible = () => {

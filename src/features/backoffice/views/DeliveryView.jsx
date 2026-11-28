@@ -16,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
+import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import { ListSkeleton } from "../components/Skeletons.jsx";
 import { BackofficeDialog } from "../components/BackofficeDialog.jsx";
 import { PosInlineOpcionesPanel } from "../components/PosInlineOpcionesPanel.jsx";
@@ -216,14 +217,21 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
     debounceMs: 300,
   });
 
-  // Refresco automático silencioso cada 5s en la lista de Delivery (especialmente útil para tablets en red local)
+  const { connected: realtimeConnected } = usePosRealtime(["delivery", "caja"], () => {
+    if (!openBuilder) {
+      void loadDeliveryList({ silent: true });
+    }
+    void syncCajaEstado();
+  });
+
+  // Refresco automático silencioso en la lista de Delivery (30s con SignalR activo, 5s como respaldo sin socket)
   useEffect(() => {
     if (openBuilder) return;
     const refreshIfVisible = () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       void loadDeliveryList({ silent: true });
     };
-    const timer = setInterval(refreshIfVisible, 5000);
+    const timer = setInterval(refreshIfVisible, realtimeConnected ? 30000 : 5000);
     const onFocusOrVisible = () => {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         refreshIfVisible();
@@ -236,7 +244,7 @@ export function DeliveryView({ currencySymbol = "C$", exchangeRate }) {
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
-  }, [openBuilder, loadDeliveryList]);
+  }, [openBuilder, loadDeliveryList, realtimeConnected]);
 
   const closeDeliveryBuilderToList = useCallback(() => {
     requestImmediateRefetch();

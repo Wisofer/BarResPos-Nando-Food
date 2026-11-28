@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChefHat, RefreshCw, Search, History, LayoutGrid, Clock } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
+import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import { BackofficeListSkeletonLoading } from "../components/Skeletons.jsx";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { opcionesResumenSoloTextoOpcion } from "../utils/productoOpciones.js";
@@ -211,12 +212,23 @@ export function KitchenView() {
     }
   }, [mode, desde, hasta]);
 
+  const { connected: realtimeConnected } = usePosRealtime("cocina", () => {
+    if (mode === "live") {
+      loadKitchen().catch(() => {});
+    }
+  });
+
   useEffect(() => {
     let mounted = true;
 
     loadKitchen().catch(() => {});
 
-    const intervalMs = typeof document !== "undefined" && document.hidden ? 15000 : 3000;
+    const intervalMs =
+      typeof document !== "undefined" && document.hidden
+        ? 15000
+        : realtimeConnected
+          ? 30000
+          : 3000;
     const timer = setInterval(() => {
       if (mounted) {
         loadKitchen().catch(() => {});
@@ -235,7 +247,7 @@ export function KitchenView() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearInterval(timer);
     };
-  }, [loadKitchen]);
+  }, [loadKitchen, realtimeConnected]);
 
   const patchState = async (card) => {
     const orderId = card?.orderId;

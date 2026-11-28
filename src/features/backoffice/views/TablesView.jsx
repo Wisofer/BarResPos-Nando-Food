@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
+import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import {
   BackofficeStatCardsListSkeleton,
   ListSkeleton,
@@ -295,13 +296,32 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       })
       .finally(() => mounted && setLoading(false));
 
+    return () => {
+      mounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const { connected: realtimeConnected } = usePosRealtime(["mesas", "caja"], () => {
+    loadTables().catch(() => {});
+    backofficeApi
+      .cajaEstado()
+      .then((caja) => {
+        const abierta = Boolean(caja?.abierta ?? caja?.Abierta ?? (caja?.estado || "").toLowerCase() === "abierto");
+        setCajaAbierta(abierta);
+      })
+      .catch(() => {});
+  });
+
+  useEffect(() => {
+    let active = true;
     const refreshVisibleTables = () => {
-      if (!mounted) return;
+      if (!active) return;
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       loadTables().catch(() => {});
     };
 
-    const pollTimer = setInterval(refreshVisibleTables, 4000);
+    const pollTimer = setInterval(refreshVisibleTables, realtimeConnected ? 30000 : 4000);
     const onFocusOrVisible = () => {
       if (typeof document === "undefined" || document.visibilityState === "visible") {
         refreshVisibleTables();
@@ -311,13 +331,13 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     document.addEventListener("visibilitychange", onFocusOrVisible);
 
     return () => {
-      mounted = false;
+      active = false;
       clearInterval(pollTimer);
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [realtimeConnected]);
 
   const openCreate = () => {
     setForm({ id: null, numero: "", capacidad: 4, estado: "Libre", ubicacionId: locations[0]?.id || "" });
