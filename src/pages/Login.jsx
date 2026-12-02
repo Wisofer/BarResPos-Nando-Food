@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { User, Eye, EyeOff, Lock, Sparkles } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
+import { LoginDiagnostics } from "../components/LoginDiagnostics.jsx";
 import { SessionLoader } from "../components/SessionLoader";
 import { useAppLogo } from "../hooks/useAppLogo";
 import { useAppName } from "../hooks/useAppName";
@@ -27,16 +28,28 @@ export function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    const startedAt = performance.now();
+    let result = "correcto";
     try {
       await login(form.username.trim(), form.password);
-      navigate(location.state?.from?.pathname || "/app", { replace: true });
     } catch (e) {
-      const msg = e?.message || "";
-      if (msg.includes("fetch") || msg.includes("Failed") || msg.includes("Connection") || msg.includes("Network")) {
-        setError("No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.");
+      if (e?.status === 401) {
+        result = "rechazado";
+        setError("Usuario o contraseña incorrectos, o la cuenta está desactivada.");
+      } else if (e?.code === "NETWORK_ERROR") {
+        result = "sin-conexion";
+        setError(navigator.onLine === false
+          ? "Sin conexión. Volvé a conectarte a la red del restaurante e intentá de nuevo."
+          : "No se pudo conectar con el servidor del restaurante. Verificá que esté en ejecución.");
+      } else if (e?.status === 429 || e?.status >= 500) {
+        result = "servidor";
+        setError("El servidor está ocupado o no está disponible. Intentá de nuevo en unos segundos.");
       } else {
-        setError(msg || "Usuario o contraseña incorrectos.");
+        result = e?.code === "TIMEOUT" ? "tiempo-agotado" : "otro";
+        setError(e?.message || "No se pudo iniciar sesión.");
       }
+    } finally {
+      window.electronAPI?.recordLoginResult?.(result, performance.now() - startedAt);
     }
   };
 
@@ -272,6 +285,8 @@ export function Login() {
               Entrar al sistema
             </button>
           </form>
+
+          {window.electronAPI?.getSupportStatus && <LoginDiagnostics support={window.electronAPI} />}
 
           <p className="mt-8 text-center text-xs font-bold text-slate-400">© {new Date().getFullYear()} {appName}</p>
           <p className="mt-2 text-center text-xs font-semibold text-slate-400">

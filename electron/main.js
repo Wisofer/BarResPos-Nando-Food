@@ -1,6 +1,6 @@
-import { app, BrowserWindow, shell, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, shell, ipcMain } from 'electron'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn, exec } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -13,6 +13,54 @@ const PUBLIC_PATH = app.isPackaged ? DIST_PATH : path.join(__dirname, '../public
 
 let win = null
 let backendProcess = null
+let backendState = 'pendiente'
+const supportEvents = []
+const loginResults = new Set(['correcto', 'rechazado', 'sin-conexion', 'tiempo-agotado', 'servidor', 'otro'])
+
+function recordSupportEvent(event, details = {}) {
+  supportEvents.push({ timestamp: new Date().toISOString(), event, ...details })
+  if (supportEvents.length > 100) supportEvents.shift()
+}
+
+function isSupportRequest(event) {
+  if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame) return false
+  if (!URL.canParse(event.senderFrame?.url)) return false
+  const url = new URL(event.senderFrame.url)
+  url.hash = ''
+  const appUrl = process.env.VITE_DEV_SERVER_URL || pathToFileURL(path.join(DIST_PATH, 'index.html')).href
+  return url.href === new URL(appUrl).href
+}
+
+function supportSnapshot() {
+  return {
+    version: app.getVersion(),
+    backendState,
+    events: supportEvents.slice(),
+  }
+}
+
+ipcMain.on('support:login-result', (event, result, durationMs) => {
+  if (!isSupportRequest(event) || !loginResults.has(result) || !Number.isFinite(durationMs)) return
+  recordSupportEvent('inicio-sesion', { result, durationMs: Math.max(0, Math.round(durationMs)) })
+})
+
+ipcMain.handle('support:status', (event) => {
+  if (!isSupportRequest(event)) throw new Error('Ventana no autorizada.')
+  return supportSnapshot()
+})
+
+ipcMain.handle('support:export', async (event) => {
+  if (!isSupportRequest(event)) throw new Error('Ventana no autorizada.')
+  const report = supportSnapshot()
+  const { canceled, filePath } = await dialog.showSaveDialog(win, {
+    title: 'Exportar informe de soporte',
+    defaultPath: 'BarResPos-diagnostico.json',
+    filters: [{ name: 'Informe JSON', extensions: ['json'] }],
+  })
+  if (canceled || !filePath) return false
+  await fs.promises.writeFile(filePath, JSON.stringify(report, null, 2), 'utf8')
+  return true
+})
 
 // Configuración de un archivo de log robusto en la carpeta de usuario para depuración
 const logPath = path.join(os.homedir(), 'barrespos-launch.log')
@@ -62,6 +110,8 @@ function ensureAppSettingsPersisted() {
 }
 
 function startBackend() {
+  backendState = 'iniciando'
+  recordSupportEvent('inicio-backend')
   const backendBinName = 'BarRestPOS.exe'
   let backendPath = ''
 
@@ -85,6 +135,10 @@ function startBackend() {
       cwd: backendDir,
       windowsHide: true
     })
+    backendProcess.on('spawn', () => {
+      backendState = 'proceso-iniciado'
+      recordSupportEvent('proceso-backend-iniciado')
+    })
 
     backendProcess.stdout.on('data', (data) => {
       writeLog(`[BACKEND STDOUT]: ${data.toString().trim()}`)
@@ -95,13 +149,19 @@ function startBackend() {
     })
 
     backendProcess.on('error', (err) => {
+      backendState = 'error'
+      recordSupportEvent('error-backend', { code: ['ENOENT', 'EACCES', 'EPERM'].includes(err.code) ? err.code : 'OTRO' })
       writeLog(`[BACKEND ERROR]: ${err.message}`)
     })
 
     backendProcess.on('exit', (code, signal) => {
+      backendState = 'detenido'
+      recordSupportEvent('salida-backend', { code, signal })
       writeLog(`[BACKEND EXIT]: El proceso del backend terminó con código ${code} y señal ${signal}`)
     })
   } catch (err) {
+    backendState = 'error'
+    recordSupportEvent('error-backend')
     writeLog(`[EXCEPCIÓN AL LANZAR]: ${err.message}`)
   }
 }
@@ -208,13 +268,13 @@ ipcMain.on('open-external', async (event, url) => {
 
         if (hasWhatsappApp) {
           const desktopUrl = `whatsapp://send?phone=${phone}&text=${encodeURIComponent(text)}`;
-          writeLog(`[WHATSAPP TICKET]: Abriendo en aplicación de escritorio: ${desktopUrl}`);
+          writeLog('[WHATSAPP TICKET]: Abriendo en aplicación de escritorio.');
           await shell.openExternal(desktopUrl);
           return;
         } else {
           // Si no está la app, abrimos directamente en WhatsApp Web
           const webUrl = `https://web.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(text)}`;
-          writeLog(`[WHATSAPP TICKET]: Abriendo en WhatsApp Web: ${webUrl}`);
+          writeLog('[WHATSAPP TICKET]: Abriendo en WhatsApp Web.');
           await shell.openExternal(webUrl);
           return;
         }

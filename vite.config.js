@@ -7,6 +7,7 @@ import electron from "vite-plugin-electron";
 import renderer from "vite-plugin-electron-renderer";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+delete process.env.ELECTRON_RUN_AS_NODE;
 
 // https://vite.dev/config/
 export default defineConfig({

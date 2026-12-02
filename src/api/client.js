@@ -3,13 +3,29 @@ import { getToken, getRefreshToken, setToken, setRefreshToken, clearToken } from
 
 let onUnauthorized = () => {};
 let refreshInFlight = null;
+const READ_TIMEOUT_MS = 15000;
 
 export function setOnUnauthorized(fn) {
   onUnauthorized = fn;
 }
 
 function isAuthPublicRequest(path) {
-  return path.includes("/api/v1/auth/login") || path.includes("/api/v1/auth/refresh");
+  return path === "/api/v1/auth/login" || path === "/api/v1/auth/refresh";
+}
+
+async function fetchApi(url, config) {
+  try {
+    return await fetch(url, config);
+  } catch (cause) {
+    if (cause?.name !== "TimeoutError" && !(cause instanceof TypeError)) throw cause;
+    const timedOut = cause.name === "TimeoutError";
+    const error = new Error(
+      timedOut ? "El servidor tardó demasiado en responder." : "No se pudo conectar con el servidor.",
+      { cause },
+    );
+    error.code = timedOut ? "TIMEOUT" : "NETWORK_ERROR";
+    throw error;
+  }
 }
 
 function unwrapApiResponse(payload) {
@@ -36,11 +52,17 @@ async function runRefreshTokenFlow() {
 
   refreshInFlight = (async () => {
     const url = `${getApiUrl()}/api/v1/auth/refresh`;
-    const res = await fetch(url, {
+    const res = await fetchApi(url, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken }),
+      signal: AbortSignal.timeout(READ_TIMEOUT_MS),
     });
+    if (res.status === 429 || res.status >= 500) {
+      const error = new Error("No se pudo verificar la sesión. Intentá nuevamente.");
+      error.status = res.status;
+      throw error;
+    }
     if (!res.ok) return null;
     let json;
     try {
@@ -49,7 +71,7 @@ async function runRefreshTokenFlow() {
       return null;
     }
     const data = unwrapApiResponse(json);
-    if (!data?.accessToken) return null;
+    if (!data?.accessToken || getRefreshToken() !== refreshToken) return null;
     setToken(data.accessToken);
     if (data.refreshToken) setRefreshToken(data.refreshToken);
     return data.accessToken;
@@ -72,7 +94,8 @@ async function request(path, options = {}, retryOnUnauthorized = true, withEnvel
     headers["Content-Type"] = "application/json";
   }
   const token = getToken();
-  if (!isAuthPublicRequest(path) && token) {
+  const publicAuth = isAuthPublicRequest(path);
+  if (!publicAuth && token) {
     headers.Authorization = `Bearer ${token}`;
   }
   const config = {
@@ -82,15 +105,19 @@ async function request(path, options = {}, retryOnUnauthorized = true, withEnvel
   if (options.body !== undefined && options.body !== null && !isFormData) {
     config.body = JSON.stringify(options.body);
   }
-  const res = await fetch(url, config);
-  if (res.status === 401) {
-    if (retryOnUnauthorized && !isAuthPublicRequest(path)) {
+  if ((options.method === "GET" || publicAuth) && !config.signal) {
+    config.signal = AbortSignal.timeout(READ_TIMEOUT_MS);
+  }
+  const res = await fetchApi(url, config);
+  if (res.status === 401 && !publicAuth && token === getToken()) {
+    if (retryOnUnauthorized) {
       const newAccessToken = await runRefreshTokenFlow();
-      if (newAccessToken) return request(path, options, false, withEnvelope);
+      if (newAccessToken && newAccessToken === getToken()) return request(path, options, false, withEnvelope);
     }
-    clearToken();
-    onUnauthorized();
-    throw new Error("No autorizado");
+    if (token === getToken()) {
+      clearToken();
+      onUnauthorized();
+    }
   }
   if (!res.ok) {
     const text = await res.text();
@@ -109,7 +136,8 @@ async function request(path, options = {}, retryOnUnauthorized = true, withEnvel
         (typeof data.errors === "string" ? data.errors : null) ||
         text;
     } catch { /* ignore parse errors */ }
-    const err = new Error(typeof errMsg === "string" && errMsg.trim() ? errMsg.trim() : `Error HTTP ${res.status}`);
+    const fallback = res.status === 401 ? "No autorizado." : `Error HTTP ${res.status}`;
+    const err = new Error(typeof errMsg === "string" && errMsg.trim() ? errMsg.trim() : fallback);
     err.status = res.status;
     throw err;
   }

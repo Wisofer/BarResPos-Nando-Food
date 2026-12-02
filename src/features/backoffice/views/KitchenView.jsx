@@ -82,7 +82,7 @@ const getKdsCards = (orders) => {
   return cards;
 };
 
-function stateStyle(state) {
+function stateStyle() {
   return "bg-white border border-slate-200/80 shadow-[0_2px_12px_rgb(0,0,0,0.04)]";
 }
 
@@ -203,7 +203,10 @@ export function KitchenView() {
       const data = await backofficeApi.cocinaOrdenes(Object.keys(params).length > 0 ? params : undefined);
       if (seq !== fetchSeqRef.current) return;
       const items = Array.isArray(data) ? data : data?.items || [];
-      if (isMounted.current) setOrders(items);
+      if (isMounted.current) {
+        setOrders(items);
+        setError("");
+      }
     } catch (err) {
       if (seq !== fetchSeqRef.current) return;
       if (isMounted.current) setError(err.message || "No se pudo cargar cocina.");
@@ -219,35 +222,24 @@ export function KitchenView() {
   });
 
   useEffect(() => {
-    let mounted = true;
-
     loadKitchen().catch(() => {});
+  }, [loadKitchen]);
 
-    const intervalMs =
-      typeof document !== "undefined" && document.hidden
-        ? 15000
-        : realtimeConnected
-          ? 30000
-          : 3000;
-    const timer = setInterval(() => {
-      if (mounted) {
-        loadKitchen().catch(() => {});
-      }
-    }, intervalMs);
-
+  useEffect(() => {
+    if (mode !== "live") return;
     const handleVisibilityChange = () => {
-      if (mounted) {
+      if (!document.hidden && navigator.onLine !== false) {
         loadKitchen().catch(() => {});
       }
     };
+    const timer = setInterval(handleVisibilityChange, realtimeConnected ? 30000 : 3000);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      mounted = false;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       clearInterval(timer);
     };
-  }, [loadKitchen, realtimeConnected]);
+  }, [loadKitchen, mode, realtimeConnected]);
 
   const patchState = async (card) => {
     const orderId = card?.orderId;
@@ -392,7 +384,7 @@ export function KitchenView() {
                 return (
                   <article
                     key={c.id}
-                    className={`relative flex flex-col rounded-2xl overflow-hidden select-none transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 ${stateStyle(current)} ${stateTopBorder(current)} ${isBusy ? "opacity-50 pointer-events-none" : ""}`}
+                    className={`relative flex flex-col rounded-2xl overflow-hidden select-none transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 ${stateStyle()} ${stateTopBorder(current)} ${isBusy ? "opacity-50 pointer-events-none" : ""}`}
                   >
                     {/* Card Body */}
                     <div className="p-4 flex-1">

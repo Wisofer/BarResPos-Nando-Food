@@ -68,6 +68,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   const mountedRef = useRef(true);
   const deliverySyncChainRef = useRef(Promise.resolve());
   const saleProcessingGuardRef = useRef(false);
+  const pendingPaymentRef = useRef(null);
   const [deliveryCodigo, setDeliveryCodigo] = useState("");
   const [pedidoEstado, setPedidoEstado] = useState("");
   const pedidoEstadoRef = useRef(pedidoEstado);
@@ -781,8 +782,10 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     if (!pid || saleProcessingGuardRef.current) return;
     saleProcessingGuardRef.current = true;
     setSaleProcessing(true);
+    const previousAttempt = pendingPaymentRef.current;
     try {
-      const payload = buildPagoPayload({ ordenId: pid, form, defaultObservaciones: "Pago delivery" });
+      const payload = previousAttempt?.ordenId === Number(pid) ? previousAttempt : buildPagoPayload({ ordenId: pid, form, defaultObservaciones: "Pago delivery" });
+      pendingPaymentRef.current = payload;
       let resp;
       try {
         resp = await backofficeApi.deliveryPedidoGestionarPago(pid, payload);
@@ -790,6 +793,12 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
         if (err?.status !== 404 && err?.status !== 405) throw err;
         resp = await backofficeApi.deliveryPedidoProcesarPago(pid, payload);
       }
+      if (!resp) {
+        snackbar.warning("El servidor no confirmó el cobro. Volvé a confirmar para verificar el mismo intento.");
+        return;
+      }
+
+      pendingPaymentRef.current = null;
       if (!mountedRef.current) return;
       if (pagoResponseHasReciboPrintChannel(resp)) {
         const printed = await tryPrintReciboFromPagoResponse(resp);
@@ -808,7 +817,12 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
       setCart([]);
     } catch (e) {
       if (!mountedRef.current) return;
-      snackbar.error(e?.message || "No se pudo registrar el pago.");
+      if (e?.code === "NETWORK_ERROR" || e?.code === "TIMEOUT" || e?.status >= 500) {
+        snackbar.warning("El cobro quedó sin confirmar. Volvé a confirmar para verificar el mismo intento.");
+      } else {
+        if (e?.status !== 401 && e?.status !== 403) pendingPaymentRef.current = null;
+        snackbar.error(e?.message || "No se pudo registrar el pago.");
+      }
     } finally {
       saleProcessingGuardRef.current = false;
       if (mountedRef.current) setSaleProcessing(false);

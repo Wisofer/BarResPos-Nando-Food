@@ -108,8 +108,6 @@ export function AuthProvider({ children }) {
       setUser(null);
       return null;
     } catch {
-      clearToken();
-      setUser(null);
       return null;
     } finally {
       setLoading(false);
@@ -123,6 +121,15 @@ export function AuthProvider({ children }) {
     });
     checkAuth();
   }, [checkAuth]);
+
+  useEffect(() => {
+    if (isStaticMode || user || loading || sessionLoading) return;
+    const restoreSession = () => {
+      if (getToken()) void checkAuth();
+    };
+    window.addEventListener("online", restoreSession);
+    return () => window.removeEventListener("online", restoreSession);
+  }, [checkAuth, loading, sessionLoading, user]);
 
   const login = useCallback(async (nombreUsuario, contrasena) => {
     setSessionLoading(true);
@@ -140,56 +147,26 @@ export function AuthProvider({ children }) {
         return { user: staticUser };
       }
 
-      let data = null;
-      let retries = 4; // Up to 4 attempts (approx 6 seconds total)
-      
-      while (retries > 0) {
+      let data;
+      for (let attempt = 0; attempt < 4; attempt++) {
         try {
           data = await authApi.login(nombreUsuario, contrasena);
-          break; // Exito
-        } catch (e) {
-          const msg = e?.message || "";
-          const isNetworkError = msg.includes("fetch") || msg.includes("Failed") || msg.includes("Connection") || msg.includes("Network");
-          
-          if (isNetworkError) {
-            retries--;
-            if (retries === 0) {
-              if (isStaticMode) {
-                const normalizedName = nombreUsuario?.trim();
-                if (normalizedName && contrasena) {
-                  const staticUser = normalizeAuthUser({ id: 1, nombreUsuario: normalizedName, rol: "admin" });
-                  setStoredStaticUser(staticUser);
-                  setUser(staticUser);
-                  return { user: staticUser };
-                }
-              } else {
-                throw new Error("El sistema de base de datos se está iniciando. Por favor, intenta de nuevo en unos segundos.");
-              }
-            } else {
-              // Esperar 1.5 segundos antes de reintentar
-              await new Promise(r => setTimeout(r, 1500));
-            }
-          } else {
-            throw e; // Error normal (credenciales incorrectas)
-          }
+          break;
+        } catch (error) {
+          if (error.code !== "NETWORK_ERROR" || attempt === 3 || navigator.onLine === false) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 1500));
         }
       }
 
-      if (data?.accessToken) setToken(data.accessToken);
-      if (data?.refreshToken) setRefreshToken(data.refreshToken);
-      let normalized = normalizeAuthUser(data);
-      if (!normalized) {
-        try {
-          const me = await authApi.me();
-          normalized = normalizeAuthUser(me);
-        } catch {
-          normalized = null;
-        }
-      }
-      if (normalized) {
-        setUser(normalized);
-        void fetchAndCacheLogo();
-      }
+      const accessToken = data?.accessToken ?? data?.AccessToken;
+      if (!accessToken) throw new Error("El servidor devolvió una respuesta de inicio de sesión incompleta.");
+
+      setToken(accessToken);
+      setRefreshToken(data.refreshToken ?? data.RefreshToken);
+      const normalized = normalizeAuthUser(data) ?? normalizeAuthUser(await authApi.me());
+      if (!normalized) throw new Error("No se pudo verificar el usuario de la sesión.");
+      setUser(normalized);
+      void fetchAndCacheLogo();
       return data;
     } finally {
       setSessionLoading(false);

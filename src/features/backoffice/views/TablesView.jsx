@@ -101,8 +101,9 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const [posCategory, setPosCategory] = useState("");
   const [posSearch, setPosSearch] = useState("");
   const [posCart, setPosCart] = useState([]);
-  const [posOrderId, setPosOrderId] = useState(null);
+  const [posOrderId, setPosOrderIdState] = useState(null);
   const [posCommitted, setPosCommitted] = useState(false);
+  const [posSyncUnverified, setPosSyncUnverified] = useState(false);
   const [posActionBusy, setPosActionBusy] = useState(false);
   const [posBusyMessage, setPosBusyMessage] = useState("");
   const [posMobileTab, setPosMobileTab] = useState("products");
@@ -113,8 +114,10 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const posSyncPendingCountRef = useRef(0);
   const posCartRef = useRef([]);
   const posTableRef = useRef(posTable);
-  const posSyncBufferRef = useRef([]);
+  const posSyncTargetRef = useRef(null);
+  const posSyncBufferRef = useRef(null);
   const posSyncTimeoutIdRef = useRef(null);
+  const posOpeningRef = useRef(false);
   const [form, setForm] = useState({
     id: null,
     numero: "",
@@ -131,12 +134,16 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const [saleOrdenId, setSaleOrdenId] = useState(null);
   const [saleProcessing, setSaleProcessing] = useState(false);
   const saleProcessingGuardRef = useRef(false);
+  const pendingPaymentRef = useRef(null);
   const [tipoCambio, setTipoCambio] = useState(null);
   const [locationsModalOpen, setLocationsModalOpen] = useState(false);
   const [locationForm, setLocationForm] = useState({ id: null, nombre: "", descripcion: "", activo: true });
   const [confirmDeleteLocation, setConfirmDeleteLocation] = useState({ open: false, id: null, name: "" });
   const [showInactiveLocations, setShowInactiveLocations] = useState(false);
-  const [cajaAbierta, setCajaAbierta] = useState(false);
+  const [cajaAbierta, setCajaAbierta] = useState(null);
+  const mesaRefreshInFlight = useRef(null);
+  const mesaRefreshQueued = useRef(false);
+  const tablesRequestSequence = useRef(0);
   const [posOpcionesModal, setPosOpcionesModal] = useState({ open: false, product: null });
   const [posActiveOrders, setPosActiveOrders] = useState([]);
   const posActiveOrdersRef = useRef(posActiveOrders);
@@ -216,7 +223,8 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     detail: m.ordenesActivas > 0 ? `${m.ordenesActivas} orden(es) activa(s)` : "Lista para atender",
   });
 
-  const loadTables = async () => {
+  const loadTables = useCallback(async () => {
+    const sequence = ++tablesRequestSequence.current;
     const data = await backofficeApi.listMesas({ page: 1, pageSize: PAGINATION.LIST_LARGE });
     const items = data?.items || [];
     const mapped = (Array.isArray(items) ? items.map(mapTable) : []).sort((a, b) => {
@@ -224,8 +232,8 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       if (z !== 0) return z;
       return String(a.displayId || "").localeCompare(String(b.displayId || ""), "es", { numeric: true });
     });
-    setTables(mapped);
-  };
+    if (sequence === tablesRequestSequence.current) setTables(mapped);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -242,7 +250,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         const raw = Array.isArray(ubic) ? ubic : ubic?.items || [];
         setLocations(raw.map(normalizeLocation));
         const abierta = Boolean(caja?.abierta ?? caja?.Abierta ?? (caja?.estado || "").toLowerCase() === "abierto");
-        setCajaAbierta(abierta);
+        setCajaAbierta(caja ? abierta : null);
         const tcValue = Number(tc?.tipoCambioDolar ?? tc?.TipoCambioDolar ?? tc?.valor ?? 0);
         if (Number.isFinite(tcValue) && tcValue > 0) setTipoCambio(tcValue);
         else setTipoCambio(DEFAULT_TIPO_CAMBIO_USD);
@@ -281,42 +289,55 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const refreshTablesInBackground = useCallback((queueIfBusy = false) => {
+    if (navigator.onLine === false) return;
+    if (mesaRefreshInFlight.current) {
+      if (queueIfBusy) mesaRefreshQueued.current = true;
+      return;
+    }
+
+    mesaRefreshInFlight.current = (async () => {
+      let refreshCaja = queueIfBusy || cajaAbierta === null;
+      do {
+        mesaRefreshQueued.current = false;
+        const requests = [loadTables()];
+        if (refreshCaja) {
+          requests.push(backofficeApi.cajaEstado()
+            .then((caja) => {
+              const abierta = Boolean(caja?.abierta ?? caja?.Abierta ?? (caja?.estado || "").toLowerCase() === "abierto");
+              setCajaAbierta(caja ? abierta : null);
+            })
+            .catch(() => setCajaAbierta(null)));
+        }
+        await Promise.allSettled(requests);
+        refreshCaja = mesaRefreshQueued.current;
+      } while (mesaRefreshQueued.current && navigator.onLine !== false);
+    })().finally(() => {
+      mesaRefreshInFlight.current = null;
+    });
+  }, [cajaAbierta, loadTables]);
+
   const { connected: realtimeConnected } = usePosRealtime(["mesas", "caja"], () => {
-    loadTables().catch(() => {});
-    backofficeApi
-      .cajaEstado()
-      .then((caja) => {
-        const abierta = Boolean(caja?.abierta ?? caja?.Abierta ?? (caja?.estado || "").toLowerCase() === "abierto");
-        setCajaAbierta(abierta);
-      })
-      .catch(() => {});
+    refreshTablesInBackground(true);
   });
 
   useEffect(() => {
-    let active = true;
-    const refreshVisibleTables = () => {
-      if (!active) return;
-      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
-      loadTables().catch(() => {});
+    const refreshIfVisible = () => {
+      if (document.visibilityState === "visible") refreshTablesInBackground();
     };
-
-    const pollTimer = setInterval(refreshVisibleTables, realtimeConnected ? 30000 : 4000);
-    const onFocusOrVisible = () => {
-      if (typeof document === "undefined" || document.visibilityState === "visible") {
-        refreshVisibleTables();
-      }
-    };
-    window.addEventListener("focus", onFocusOrVisible);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
+    const markCajaUnverified = () => setCajaAbierta(null);
+    const pollTimer = setInterval(refreshIfVisible, realtimeConnected ? 30000 : 4000);
+    window.addEventListener("focus", refreshIfVisible);
+    window.addEventListener("offline", markCajaUnverified);
+    document.addEventListener("visibilitychange", refreshIfVisible);
 
     return () => {
-      active = false;
       clearInterval(pollTimer);
-      window.removeEventListener("focus", onFocusOrVisible);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("focus", refreshIfVisible);
+      window.removeEventListener("offline", markCajaUnverified);
+      document.removeEventListener("visibilitychange", refreshIfVisible);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [realtimeConnected]);
+  }, [realtimeConnected, refreshTablesInBackground]);
 
   const openCreate = () => {
     setForm({ id: null, numero: "", capacidad: 4, estado: "Libre", ubicacionId: locations[0]?.id || "" });
@@ -467,10 +488,12 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     }
   };
 
-  const refreshPosTableFromBackend = async (mesaId) => {
+  const refreshPosTableFromBackend = async (mesaId, target = null) => {
     try {
       const m = await backofficeApi.getMesa(mesaId);
-      if (m) setPosTable(mapTable(m, 0));
+      if (m && posTableRef.current?.id === mesaId && (!target || posSyncTargetRef.current === target)) {
+        setPosTable(mapTable(m, 0));
+      }
     } catch {
       /* ignore */
     }
@@ -531,8 +554,11 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   };
 
   const openPosView = async (table) => {
+    if (posOpeningRef.current || posTableRef.current) return;
+    posOpeningRef.current = true;
     const abiertaAhora = await syncCajaEstado();
     if (!abiertaAhora) {
+      posOpeningRef.current = false;
       snackbar.info("Caja cerrada: no se puede abrir POS en mesas.");
       return;
     }
@@ -541,14 +567,17 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       clearTimeout(posSyncTimeoutIdRef.current);
       posSyncTimeoutIdRef.current = null;
     }
-    posSyncBufferRef.current = [];
+    posSyncBufferRef.current = null;
+    posSyncTargetRef.current = null;
     posSyncChainRef.current = Promise.resolve();
     posSyncPendingCountRef.current = 0;
     setPosOpenAndNotify(true);
+    posTableRef.current = table;
     setPosTable(table);
     setActiveTableMenu(null);
     setPosOrderId(null);
     setPosCommitted(false);
+    setPosSyncUnverified(false);
     setPosLoading(true);
     setPosSearch("");
     setPosCategory("");
@@ -558,9 +587,10 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     setPosOpcionesModal({ open: false, product: null });
     try {
       const [ordenesResp, catalog] = await Promise.all([
-        backofficeApi.getMesaOrdenesActivas(table.id).catch(() => null),
+        backofficeApi.getMesaOrdenesActivas(table.id),
         fetchPosProductosYCategorias(backofficeApi, PAGINATION.POS_PRODUCTOS),
       ]);
+      if (posTableRef.current?.id !== table.id) return;
       const ordenes = unwrapEnvelope(ordenesResp) || [];
 
       if (ordenes.length > 0) {
@@ -574,9 +604,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           setPosCart([]);
           setPosCommitted(false);
         }
-        if (ordenes.length > 1) {
-          setPosActiveOrders(ordenes);
-        }
+        setPosActiveOrders(ordenes.length > 1 ? ordenes : []);
       } else {
         setPosCart([]);
         setPosCommitted(false);
@@ -585,8 +613,13 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       setPosProducts(catalog.products);
       setPosCategories(catalog.categories);
     } catch (e) {
-      snackbar.error(e.message || "No se pudo cargar productos para la mesa.");
+      if (posTableRef.current?.id !== table.id) return;
+      posTableRef.current = null;
+      setPosTable(null);
+      setPosOpenAndNotify(false);
+      snackbar.error(e.message || "No se pudo verificar el pedido y el catálogo de la mesa.");
     } finally {
+      posOpeningRef.current = false;
       setPosLoading(false);
     }
   };
@@ -668,61 +701,62 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     setPosCart(current);
   };
 
+  const setPosOrderId = (orderId) => {
+    if (posSyncTargetRef.current?.orderId !== orderId) posSyncTargetRef.current = null;
+    posOrderIdRef.current = orderId;
+    setPosOrderIdState(orderId);
+  };
+
+  const getPosSyncTarget = () => {
+    const tableId = posTableRef.current?.id;
+    if (tableId == null) return null;
+    let target = posSyncTargetRef.current;
+    if (!target || target.tableId !== tableId) {
+      target = { tableId, orderId: posOrderIdRef.current };
+      posSyncTargetRef.current = target;
+    }
+    return target;
+  };
+
   const flushPosSyncBuffer = () => {
     if (posSyncTimeoutIdRef.current) {
       clearTimeout(posSyncTimeoutIdRef.current);
       posSyncTimeoutIdRef.current = null;
     }
-    if (posSyncBufferRef.current.length === 0) return Promise.resolve();
-
-    const buffer = [...posSyncBufferRef.current];
-    posSyncBufferRef.current = [];
-
-    const tableForSync = posTableRef.current;
-    if (!tableForSync) return Promise.resolve();
-    if (!cajaAbierta) return Promise.resolve();
+    const batch = posSyncBufferRef.current;
+    if (!batch) return Promise.resolve();
+    posSyncBufferRef.current = null;
+    const { target, items } = batch;
 
     posSyncPendingCountRef.current += 1;
     posSyncChainRef.current = posSyncChainRef.current
       .then(async () => {
-        const currentId = posOrderIdRef.current;
-        const productosPayload = buffer.map((item) => {
-          const pid = Number(item.product?.id ?? item.product?.Id);
+        if (target.unverified) return;
+        const currentId = target.orderId;
+        const productos = items.map((item) => {
+          const productoId = Number(item.product?.id ?? item.product?.Id);
           return withOpcionesNormalizadas(
-            { productoId: pid, cantidad: item.cantidad, notas: item.notas },
+            { productoId, cantidad: item.cantidad, notas: item.notas },
             item.opsNorm
           );
         });
 
-        const body = {
-          mesaId: Number(tableForSync.id),
-          ordenId: currentId ?? undefined,
-          observaciones: "",
-          productos: productosPayload,
-        };
-
+        let data;
         try {
-          const data = await backofficeApi.posOrdenes(body);
-          const newOrderId = extractPosOrdenResponseId(data, currentId);
-
-          if (newOrderId && newOrderId !== currentId) {
-            setPosOrderId(newOrderId);
-            posOrderIdRef.current = newOrderId;
-          }
-
-          setPosCommitted(true);
-          await loadTables();
-          try {
-            await backofficeApi.patchMesaEstado(Number(tableForSync.id), "Ocupada");
-          } catch {
-            /* el backend puede haberla marcado ya */
-          }
-          await refreshPosTableFromBackend(tableForSync.id);
-          if (posActiveOrdersRef.current.length > 1) {
-            refreshPosActiveOrders().catch(() => {});
-          }
+          data = await backofficeApi.posOrdenes({
+            mesaId: Number(target.tableId),
+            ordenId: currentId ?? undefined,
+            observaciones: "",
+            productos,
+          });
         } catch (e) {
-          for (const item of buffer) {
+          if (posSyncTargetRef.current !== target) return;
+          if (e?.code === "NETWORK_ERROR" || e?.code === "TIMEOUT" || e?.status >= 500) {
+            target.unverified = true;
+            setPosSyncUnverified(true);
+            return;
+          }
+          for (const item of items) {
             for (const rb of item.rollbackLines) {
               rollbackPosLineByLineId(rb.lineId, rb.cantidad);
             }
@@ -737,7 +771,27 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           }
           const stockConflict = isStockShortageConflict409(status, normalized, cajaCerrada);
           snackbar.error(stockConflict && !/^stock\b/i.test(msg) ? `Stock: ${msg}` : msg);
+          return;
         }
+
+        const responseId = extractPosOrdenResponseId(data);
+        if (!responseId) {
+          target.unverified = true;
+          if (posSyncTargetRef.current === target) {
+            setPosSyncUnverified(true);
+          }
+          return;
+        }
+        target.orderId = responseId;
+        if (posSyncTargetRef.current === target) {
+          if (target.orderId && target.orderId !== currentId) setPosOrderId(target.orderId);
+          setPosCommitted(true);
+          void refreshPosTableFromBackend(target.tableId, target);
+          if (posActiveOrdersRef.current.length > 1) {
+            void refreshPosActiveOrders(target).catch(() => {});
+          }
+        }
+        void loadTables().catch(() => {});
       })
       .catch(() => {})
       .finally(() => {
@@ -748,34 +802,35 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   };
 
   const syncPosDeltaAdd = (product, cantidad = 1, opcionesSeleccionadas = [], notas = "", rollbackLineId = null) => {
-    const tableForSync = posTableRef.current;
-    if (!tableForSync) return;
-    if (!cajaAbierta) return;
+    const target = getPosSyncTarget();
+    if (!target) return;
 
     const opsNorm = normalizeOpcionesSeleccionadas(opcionesSeleccionadas);
     const notasTrim = String(notas ?? "").trim();
     const pid = Number(product?.id ?? product?.Id);
 
+    if (posSyncBufferRef.current && posSyncBufferRef.current.target !== target) {
+      void flushPosSyncBuffer();
+    }
     if (posSyncTimeoutIdRef.current) {
       clearTimeout(posSyncTimeoutIdRef.current);
     }
 
-    const buf = posSyncBufferRef.current;
+    const batch = posSyncBufferRef.current ?? { target, items: [] };
+    posSyncBufferRef.current = batch;
     const key = opcionesSeleccionadasKey(opsNorm);
-    const existingIdx = buf.findIndex(
+    const existing = batch.items.find(
       (item) =>
         Number(item.product?.id ?? item.product?.Id) === pid &&
         opcionesSeleccionadasKey(item.opsNorm) === key &&
         item.notas === notasTrim
     );
 
-    if (existingIdx >= 0) {
-      buf[existingIdx].cantidad += cantidad;
-      if (rollbackLineId) {
-        buf[existingIdx].rollbackLines.push({ lineId: rollbackLineId, cantidad });
-      }
+    if (existing) {
+      existing.cantidad += cantidad;
+      if (rollbackLineId) existing.rollbackLines.push({ lineId: rollbackLineId, cantidad });
     } else {
-      buf.push({
+      batch.items.push({
         product,
         cantidad,
         opsNorm,
@@ -915,11 +970,11 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     if (posTable) await refreshPosTableFromBackend(posTable.id);
   };
 
-  const refreshPosActiveOrders = async () => {
+  const refreshPosActiveOrders = async (target = null) => {
     if (!posTable) return [];
     const env = await backofficeApi.getMesaOrdenesActivas(posTable.id).catch(() => null);
     const ordenes = unwrapEnvelope(env) || [];
-    setPosActiveOrders(ordenes);
+    if (!target || target === posSyncTargetRef.current) setPosActiveOrders(ordenes);
     return ordenes;
   };
 
@@ -929,6 +984,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     if (!skipRefresh && posSyncPendingCountRef.current > 0) {
       try { await posSyncChainRef.current; } catch { /* ignore */ }
     }
+    if (posSyncTargetRef.current?.unverified) return;
     let ordenes = ordenesOverride ?? posActiveOrders;
     if (!skipRefresh && !ordenesOverride && ordenes.length > 1) {
       ordenes = await refreshPosActiveOrders();
@@ -936,7 +992,6 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     const order = ordenes.find((o) => Number(o.id) === Number(orderId));
     if (!order) return;
     setPosOrderId(order.id);
-    posOrderIdRef.current = order.id;
     const backendItems = getOrdenItems(order);
     const mapped = backendItems ? mapBackendItemsToCart(backendItems) : [];
     setPosCart(mapped);
@@ -997,15 +1052,17 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   };
 
   const syncPosCartSnapshot = (nextCart) => {
-    const tableForSync = posTableRef.current;
-    if (!tableForSync) return;
+    const target = getPosSyncTarget();
+    if (!target) return;
     const snapshot = Array.isArray(nextCart) ? nextCart : [];
     posCartRef.current = snapshot;
 
+    void flushPosSyncBuffer();
     posSyncPendingCountRef.current += 1;
     posSyncChainRef.current = posSyncChainRef.current
       .then(async () => {
-        let currentId = posOrderIdRef.current;
+        if (target.unverified) return;
+        let currentId = target.orderId;
 
         // Si no existe orden todavía y no hay items, no hay nada que persistir.
         if (!currentId && snapshot.length === 0) {
@@ -1017,7 +1074,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         if (!currentId && snapshot.length > 0) {
           const productos = posCartToPosOrdenProductos(snapshot);
           const data = await backofficeApi.posOrdenes({
-            mesaId: Number(tableForSync.id),
+            mesaId: Number(target.tableId),
             ordenId: undefined,
             observaciones: "",
             productos,
@@ -1025,8 +1082,8 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           const newOrderId = extractPosOrdenResponseId(data, null);
           if (!newOrderId) throw new Error("No se pudo crear la orden activa en backend.");
           currentId = newOrderId;
-          setPosOrderId(newOrderId);
-          posOrderIdRef.current = newOrderId;
+          target.orderId = newOrderId;
+          if (posSyncTargetRef.current === target) setPosOrderId(newOrderId);
         }
 
         if (!currentId) {
@@ -1038,7 +1095,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         const items = posCartToPedidoItemsPayload(snapshot);
 
         const updateResp = await backofficeApi.updatePedido(currentId, {
-          mesaId: pedido?.mesaId ?? pedido?.MesaId ?? Number(posTable.id),
+          mesaId: pedido?.mesaId ?? pedido?.MesaId ?? Number(target.tableId),
           clienteId: pedido?.clienteId ?? pedido?.ClienteId ?? null,
           meseroId: pedido?.meseroId ?? pedido?.MeseroId ?? null,
           estado: pedido?.estado ?? pedido?.Estado ?? "Listo",
@@ -1047,6 +1104,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           items,
         });
 
+        if (posSyncTargetRef.current !== target) return;
         if (isPosOrdenVacioResponse(updateResp)) {
           if (snapshot.length > 0) {
                 snackbar.error("No se pudo actualizar la orden; recargando desde el servidor.");
@@ -1065,11 +1123,11 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         setPosCommitted(true);
       })
       .catch(async (e) => {
+        if (posSyncTargetRef.current !== target) return;
         const msg = e?.message || "No se pudo actualizar la orden.";
         snackbar.error(msg);
-        if (!tableForSync) return;
         try {
-          const currentId = posOrderIdRef.current;
+          const currentId = target.orderId;
           if (currentId) {
             await reloadPosCartFromPedido(currentId);
           } else {
@@ -1278,17 +1336,14 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     setPosCart(next);
     setPosCommitted(false);
     if (posNotasSyncTimerRef.current) clearTimeout(posNotasSyncTimerRef.current);
+    const target = getPosSyncTarget();
     posNotasSyncTimerRef.current = setTimeout(() => {
       posNotasSyncTimerRef.current = null;
-      syncPosCartSnapshot(next);
+      if (target && target === posSyncTargetRef.current) syncPosCartSnapshot(posCartRef.current);
     }, 500);
   };
 
   const posSubtotal = useMemo(() => posCart.reduce((sum, x) => sum + Number(x.price || 0) * Number(x.qty || 0), 0), [posCart]);
-
-  useEffect(() => {
-    posOrderIdRef.current = posOrderId;
-  }, [posOrderId]);
 
   useEffect(() => {
     posCartRef.current = posCart;
@@ -1299,22 +1354,34 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   }, [posTable]);
 
   const closePosView = async () => {
-    // Esperar sincronizaciones pendientes antes de limpiar estado (timeout 8s para no bloquear la UI)
-    await flushPosSyncBuffer();
+    void flushPosSyncBuffer();
+    if (posNotasSyncTimerRef.current) {
+      clearTimeout(posNotasSyncTimerRef.current);
+      posNotasSyncTimerRef.current = null;
+      syncPosCartSnapshot(posCartRef.current);
+    }
     if (posSyncPendingCountRef.current > 0) {
       setPosBusyMessage("Finalizando sincronización…");
       setPosActionBusy(true);
+      let timeout;
+      const synchronized = await Promise.race([
+        posSyncChainRef.current.then(() => true),
+        new Promise((resolve) => { timeout = setTimeout(() => resolve(false), 8000); }),
+      ]).finally(() => clearTimeout(timeout));
+      if (!synchronized) {
+        clearBusyUi(setPosActionBusy, setPosBusyMessage);
+        snackbar.warning("La mesa todavía se está sincronizando. Intentá cerrarla de nuevo en unos segundos.");
+        return;
+      }
     }
-    await Promise.race([
-      posSyncChainRef.current.catch(() => {}),
-      new Promise((resolve) => setTimeout(resolve, 8000)),
-    ]).catch(() => {});
     clearBusyUi(setPosActionBusy, setPosBusyMessage);
     posSyncChainRef.current = Promise.resolve();
     posSyncPendingCountRef.current = 0;
     setPosOpcionesModal({ open: false, product: null });
     setPosInlineOpcionesProduct(null);
     setPosOpenAndNotify(false);
+    posTableRef.current = null;
+    posSyncTargetRef.current = null;
     setPosTable(null);
     setPosOrderId(null);
     setPosCommitted(false);
@@ -1456,6 +1523,8 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
 
           // Un solo bloque de estado: evita un frame con mesa nueva y carrito/pedido desalineados
           // (el efecto de carrito vacío podía dispararse mal en ese intervalo).
+          posTableRef.current = newTable;
+          posSyncTargetRef.current = null;
           setPosTable(newTable);
           setPosOrderId(nextId);
           setPosCart(nextCart);
@@ -1484,6 +1553,9 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
 
     await flushPosSyncBuffer();
     await posSyncChainRef.current.catch(() => { });
+    if (posSyncTargetRef.current?.unverified) {
+      throw new Error("Volvé a abrir la mesa para verificar los productos antes de continuar.");
+    }
 
     if (manageBusy) {
       setPosBusyMessage("Sincronizando orden…");
@@ -1503,7 +1575,6 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         const newOrderId = extractPosOrdenResponseId(data, null);
         if (!newOrderId) throw new Error("No se pudo crear la orden activa en backend.");
         setPosOrderId(newOrderId);
-        posOrderIdRef.current = newOrderId;
         currentId = newOrderId;
       }
 
@@ -1703,16 +1774,19 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   const handleGuardarVenta = async (form) => {
     if (!posTable || !saleOrdenId) return;
     if (saleProcessingGuardRef.current) return;
+    const previousAttempt = pendingPaymentRef.current;
+    let paymentConfirmed = false;
     try {
       saleProcessingGuardRef.current = true;
       setSaleProcessing(true);
       setError("");
-      const payload = buildPagoPayload({
+      const payload = previousAttempt?.ordenId === Number(saleOrdenId) ? previousAttempt : buildPagoPayload({
         ordenId: saleOrdenId,
         form,
         defaultObservaciones: "Pago POS",
       });
 
+      pendingPaymentRef.current = payload;
       let resp;
       try {
         resp = await backofficeApi.ventasGestionarPago(payload);
@@ -1722,6 +1796,13 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         resp = await backofficeApi.ventasProcesarPago(payload);
       }
 
+      if (!resp) {
+        snackbar.warning("El servidor no confirmó el cobro. Volvé a confirmar para verificar el mismo intento.");
+        return;
+      }
+
+      paymentConfirmed = true;
+      pendingPaymentRef.current = null;
       if (pagoResponseHasReciboPrintChannel(resp)) {
         const printed = await tryPrintReciboFromPagoResponse(resp);
         if (!printed) snackbar.warning("Venta procesada, pero no se pudo imprimir el recibo.");
@@ -1741,8 +1822,14 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         await loadTables();
       }
     } catch (e) {
-      const msg = e?.message || "No se pudo registrar el pago.";
-      snackbar.error(msg);
+      if (paymentConfirmed) {
+        snackbar.warning("El cobro se confirmó. Actualizá la mesa para ver su estado.");
+      } else if (e?.code === "NETWORK_ERROR" || e?.code === "TIMEOUT" || e?.status >= 500) {
+        snackbar.warning("El cobro quedó sin confirmar. Volvé a confirmar para verificar el mismo intento.");
+      } else {
+        if (e?.status !== 401 && e?.status !== 403) pendingPaymentRef.current = null;
+        snackbar.error(e?.message || "No se pudo registrar el pago.");
+      }
     } finally {
       setSaleProcessing(false);
       saleProcessingGuardRef.current = false;
@@ -1814,11 +1901,19 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
     return (
       <>
         <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-3 shadow-sm lg:h-[calc(100vh-10.5rem)]">
+          {cajaAbierta === null && (
+            <p role="status" className="mb-2 text-sm text-amber-800">Estado de caja sin verificar. Comprobando conexión.</p>
+          )}
+          {posSyncUnverified && (
+            <p role="alert" className="mb-2 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+              No se pudo confirmar el agregado. Volvé a abrir la mesa y revisá el pedido antes de repetirlo.
+            </p>
+          )}
           <TablePosHeaderBar
             posTable={posTable}
             posOrderId={posOrderId}
             posCartLength={posCart.length}
-            posActionBusy={posActionBusy}
+            posActionBusy={posActionBusy || posSyncUnverified}
             cajaAbierta={cajaAbierta}
             posCategories={posCategories}
             posCategory={posCategory}
@@ -1838,7 +1933,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             posActiveOrders={posActiveOrders}
             switchPosOrder={switchPosOrder}
             posLoading={posLoading}
-            posActionBusy={posActionBusy}
+            posActionBusy={posActionBusy || posSyncUnverified}
             saleProcessing={saleProcessing}
             cajaAbierta={cajaAbierta}
             isCajeroOrAdmin={isCajeroOrAdmin}
@@ -1869,7 +1964,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
             posActiveOrders={posActiveOrders}
             switchPosOrder={switchPosOrder}
             posLoading={posLoading}
-            posActionBusy={posActionBusy}
+            posActionBusy={posActionBusy || posSyncUnverified}
             saleProcessing={saleProcessing}
             cajaAbierta={cajaAbierta}
             isCajeroOrAdmin={isCajeroOrAdmin}

@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron')
 
 // Exponemos APIs del sistema seguras a la aplicación de React
 contextBridge.exposeInMainWorld('electronAPI', {
+  getSupportStatus: () => ipcRenderer.invoke('support:status'),
+  exportSupportReport: () => ipcRenderer.invoke('support:export'),
+  recordLoginResult: (result, durationMs) => ipcRenderer.send('support:login-result', result, durationMs),
   sendMessage: (channel, data) => {
     const validChannels = ['toMain']
     if (validChannels.includes(channel)) {

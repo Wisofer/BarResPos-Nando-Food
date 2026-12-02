@@ -13,22 +13,23 @@ import { POS_EXCHANGE_RATE_UPDATED_EVENT } from "../features/backoffice/constant
 import { pickPortalTagline } from "../features/backoffice/utils/portalConfig.js";
 import { canAccessView, getAllowedViewIds } from "../features/backoffice/utils/auth.js";
 import { displayUserName } from "../utils/authUser.js";
-import { CashierView } from "../features/backoffice/views/CashierView.jsx";
-import { ClientsView } from "../features/backoffice/views/ClientsView.jsx";
-import { DashboardView } from "../features/backoffice/views/DashboardView.jsx";
-import { DeliveryView } from "../features/backoffice/views/DeliveryView.jsx";
-import { KitchenView } from "../features/backoffice/views/KitchenView.jsx";
-import { OrdersView } from "../features/backoffice/views/OrdersView.jsx";
-import { ProductsView } from "../features/backoffice/views/ProductsView.jsx";
 import { usePosRealtime } from "../features/backoffice/hooks/usePosRealtime.js";
+
+const CashierView = lazy(() => import("../features/backoffice/views/CashierView.jsx").then((module) => ({ default: module.CashierView })));
+const ClientsView = lazy(() => import("../features/backoffice/views/ClientsView.jsx").then((module) => ({ default: module.ClientsView })));
+const DashboardView = lazy(() => import("../features/backoffice/views/DashboardView.jsx").then((module) => ({ default: module.DashboardView })));
+const DeliveryView = lazy(() => import("../features/backoffice/views/DeliveryView.jsx").then((module) => ({ default: module.DeliveryView })));
+const KitchenView = lazy(() => import("../features/backoffice/views/KitchenView.jsx").then((module) => ({ default: module.KitchenView })));
+const OrdersView = lazy(() => import("../features/backoffice/views/OrdersView.jsx").then((module) => ({ default: module.OrdersView })));
+const ProductsView = lazy(() => import("../features/backoffice/views/ProductsView.jsx").then((module) => ({ default: module.ProductsView })));
 const CostosView = lazy(() => import("../features/backoffice/views/CostosView.jsx"));
-import { ProvidersView } from "../features/backoffice/providers/ProvidersView.jsx";
-import { ReportsView } from "../features/backoffice/views/ReportsView.jsx";
-import { SettingsView } from "../features/backoffice/views/SettingsView.jsx";
-import { TablesView } from "../features/backoffice/views/TablesView.jsx";
-import { UsersView } from "../features/backoffice/views/UsersView.jsx";
-import { LocationsView } from "../features/backoffice/views/LocationsView.jsx";
-import { AuditView } from "../features/backoffice/views/AuditView.jsx";
+const ProvidersView = lazy(() => import("../features/backoffice/providers/ProvidersView.jsx").then((module) => ({ default: module.ProvidersView })));
+const ReportsView = lazy(() => import("../features/backoffice/views/ReportsView.jsx").then((module) => ({ default: module.ReportsView })));
+const SettingsView = lazy(() => import("../features/backoffice/views/SettingsView.jsx").then((module) => ({ default: module.SettingsView })));
+const TablesView = lazy(() => import("../features/backoffice/views/TablesView.jsx").then((module) => ({ default: module.TablesView })));
+const UsersView = lazy(() => import("../features/backoffice/views/UsersView.jsx").then((module) => ({ default: module.UsersView })));
+const LocationsView = lazy(() => import("../features/backoffice/views/LocationsView.jsx").then((module) => ({ default: module.LocationsView })));
+const AuditView = lazy(() => import("../features/backoffice/views/AuditView.jsx").then((module) => ({ default: module.AuditView })));
 
 const SIDEBAR_COLLAPSED_KEY = "barrest-sidebar-collapsed";
 const TITLES = {
