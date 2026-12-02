@@ -302,12 +302,15 @@ export function useReports(showSuccess, showError) {
     };
   }, [search, reportData, filtroVentas]);
 
-  /** Totales coherentes con la tabla (mismo rango, mismo filtro de canal; sin filtro de búsqueda). */
+  /** Totales coherentes con la tabla (mismo rango, mismo filtro de canal; excluye anuladas salvo filtro "anuladas"). */
   const ventasResumenVista = useMemo(() => {
     const base = reportData.ventasResumen || null;
     const detalle = reportData.ventasDetalle;
     if (!Array.isArray(detalle) || detalle.length === 0) return base;
-    const slice = applyOrigenFilterVentaDetalle(detalle, filtroVentas);
+    const rawSlice = applyOrigenFilterVentaDetalle(detalle, filtroVentas);
+    const slice = filtroVentas === "anuladas"
+      ? rawSlice
+      : rawSlice.filter((r) => String(r?.estado ?? r?.Estado ?? "").trim().toLowerCase() !== "cancelado");
     const totalVentas = Math.round(slice.reduce((s, r) => s + filaTotalVenta(r), 0) * 100) / 100;
     const totalOrdenes = slice.length;
     const promedioTicket = totalOrdenes > 0 ? totalVentas / totalOrdenes : 0;

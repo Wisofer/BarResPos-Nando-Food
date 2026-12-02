@@ -784,7 +784,14 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     setSaleProcessing(true);
     const previousAttempt = pendingPaymentRef.current;
     try {
-      const payload = previousAttempt?.ordenId === Number(pid) ? previousAttempt : buildPagoPayload({ ordenId: pid, form, defaultObservaciones: "Pago delivery" });
+      const freshPayload = buildPagoPayload({ ordenId: pid, form, defaultObservaciones: "Pago delivery" });
+      const sameAttempt =
+        previousAttempt?.ordenId === Number(pid) &&
+        previousAttempt.tipoPago === freshPayload.tipoPago &&
+        previousAttempt.moneda === freshPayload.moneda &&
+        Number(previousAttempt.montoPagado) === Number(freshPayload.montoPagado) &&
+        Number(previousAttempt.descuentoMonto || 0) === Number(freshPayload.descuentoMonto || 0);
+      const payload = sameAttempt ? previousAttempt : freshPayload;
       pendingPaymentRef.current = payload;
       let resp;
       try {

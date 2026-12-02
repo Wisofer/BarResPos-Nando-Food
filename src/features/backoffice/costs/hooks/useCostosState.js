@@ -96,21 +96,26 @@ export function useCostosState({ notify, onConfigsLoaded }) {
       backofficeApi.configuraciones().catch(() => []),
     ]).then(([estadoRes, prodRes, cfgRes]) => {
       if (!mounted) return;
-      if (estadoRes?.inicializado && estadoRes?.datosJson) {
-        try {
-          const parsed = JSON.parse(estadoRes.datosJson);
-          skipNextAutoSaveRef.current = true;
-          if (Array.isArray(parsed.categories)) setCategories(parsed.categories);
-          if (Array.isArray(parsed.porcentajesRows)) setPorcentajesRows(parsed.porcentajesRows);
-          if (parsed.recipes && typeof parsed.recipes === "object") setRecipes(parsed.recipes);
-          if (Array.isArray(parsed.preciosRows)) setPreciosRows(parsed.preciosRows);
-          if (parsed.salesByRow && typeof parsed.salesByRow === "object") setSalesByRow(parsed.salesByRow);
-        } catch (e) {
-          console.error("Error parseando CostosEstados desde SQLite:", e);
+      if (estadoRes === null) {
+        // Error al cargar desde SQLite: NO marcar como hidratado para evitar sobreescribir recetas reales con datos demo
+        setSyncStatus("error");
+      } else {
+        if (estadoRes?.inicializado && estadoRes?.datosJson) {
+          try {
+            const parsed = JSON.parse(estadoRes.datosJson);
+            skipNextAutoSaveRef.current = true;
+            if (Array.isArray(parsed.categories)) setCategories(parsed.categories);
+            if (Array.isArray(parsed.porcentajesRows)) setPorcentajesRows(parsed.porcentajesRows);
+            if (parsed.recipes && typeof parsed.recipes === "object") setRecipes(parsed.recipes);
+            if (Array.isArray(parsed.preciosRows)) setPreciosRows(parsed.preciosRows);
+            if (parsed.salesByRow && typeof parsed.salesByRow === "object") setSalesByRow(parsed.salesByRow);
+          } catch (e) {
+            console.error("Error parseando CostosEstados desde SQLite:", e);
+          }
         }
+        hydratedFromBackendRef.current = true;
+        setSyncStatus("saved");
       }
-      hydratedFromBackendRef.current = true;
-      setSyncStatus("saved");
 
       const prodItems = Array.isArray(prodRes?.items) ? prodRes.items : Array.isArray(prodRes) ? prodRes : [];
       setPosProducts(prodItems.filter((p) => p && p.activo !== false));
@@ -457,19 +462,18 @@ export function useCostosState({ notify, onConfigsLoaded }) {
         return;
       }
       let matchedCount = 0;
-      setPorcentajesRows((prev) =>
-        prev.map((row) => {
-          if (!row.name || !row.name.trim()) return row;
-          const rNorm = normalizeName(row.name);
-          const found = items.find((it) => {
-            const pNorm = normalizeName(it.nombre);
-            return pNorm === rNorm || pNorm.includes(rNorm) || rNorm.includes(pNorm);
-          });
-          if (!found) return row;
-          matchedCount += 1;
-          return { ...row, days15: Number(found.ventas15Dias) || 0, days30: Number(found.ventas30Dias) || 0, autoDouble: false };
-        }),
-      );
+      const nextRows = porcentajesRows.map((row) => {
+        if (!row.name || !row.name.trim()) return row;
+        const rNorm = normalizeName(row.name);
+        const found = items.find((it) => {
+          const pNorm = normalizeName(it.nombre);
+          return pNorm === rNorm || pNorm.includes(rNorm) || rNorm.includes(pNorm);
+        });
+        if (!found) return row;
+        matchedCount += 1;
+        return { ...row, days15: Number(found.ventas15Dias) || 0, days30: Number(found.ventas30Dias) || 0, autoDouble: false };
+      });
+      setPorcentajesRows(nextRows);
       notify(
         matchedCount > 0
           ? `Se importaron ventas reales del POS para ${matchedCount} producto(s).`

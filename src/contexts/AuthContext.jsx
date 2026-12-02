@@ -4,6 +4,7 @@ import { setOnUnauthorized } from "../api/client.js";
 import { getToken, setToken, setRefreshToken, getRefreshToken, clearToken } from "../api/token.js";
 import { normalizeAuthUser } from "../utils/authUser.js";
 import { backofficeApi } from "../features/backoffice/services/backofficeApi.js";
+import { stopPosRealtime } from "../features/backoffice/services/posRealtime.js";
 
 async function fetchAndCacheLogo() {
   try {
@@ -116,6 +117,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     setOnUnauthorized(() => {
+      stopPosRealtime();
       clearToken();
       setUser(null);
     });
@@ -175,11 +177,11 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     setSessionLoading(true);
+    const refreshToken = getRefreshToken();
     try {
-      if (!isStaticMode) await authApi.logout();
-      const refreshToken = getRefreshToken();
-      if (!isStaticMode && refreshToken) await authApi.revoke(refreshToken).catch(() => {});
+      if (!isStaticMode) await authApi.logout(refreshToken);
     } catch { /* ignore logout errors */ }
+    stopPosRealtime();
     clearToken();
     localStorage.removeItem(STATIC_USER_KEY);
     setUser(null);

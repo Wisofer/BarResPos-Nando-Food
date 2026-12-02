@@ -7,8 +7,6 @@ const filtrosVentas = [
   { value: "anuladas", label: "Anuladas" },
 ];
 
-const topOptions = [5, 10, 15, 20];
-
 export function ReportFilters({
   activeReport,
   dateFilters,

@@ -94,7 +94,7 @@ export function useCashier(currencySymbol = "C$") {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  usePosRealtime("caja", () => {
+  const { connected: realtimeConnected } = usePosRealtime("caja", () => {
     if (!processing) {
       void loadAll();
     }
@@ -102,17 +102,19 @@ export function useCashier(currencySymbol = "C$") {
 
   useEffect(() => {
     const refreshIfVisible = () => {
-      if (document.visibilityState === "visible" && !processing) {
+      if (document.visibilityState === "visible" && !processing && navigator.onLine !== false) {
         void loadAll();
       }
     };
+    const pollTimer = setInterval(refreshIfVisible, realtimeConnected ? 30000 : 5000);
     window.addEventListener("focus", refreshIfVisible);
     document.addEventListener("visibilitychange", refreshIfVisible);
     return () => {
+      clearInterval(pollTimer);
       window.removeEventListener("focus", refreshIfVisible);
       document.removeEventListener("visibilitychange", refreshIfVisible);
     };
-  }, [loadAll, processing]);
+  }, [loadAll, processing, realtimeConnected]);
 
   const handleAperturaCaja = async (e) => {
     if (e) e.preventDefault();

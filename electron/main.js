@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, shell, ipcMain } from 'electron'
 import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { spawn, exec } from 'node:child_process'
+import { spawn, exec, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 
@@ -62,11 +62,18 @@ ipcMain.handle('support:export', async (event) => {
   return true
 })
 
-// Configuración de un archivo de log robusto en la carpeta de usuario para depuración
+// Configuración de un archivo de log robusto en la carpeta de usuario para depuración (máximo 5 MB)
 const logPath = path.join(os.homedir(), 'barrespos-launch.log')
+const MAX_LOG_BYTES = 5 * 1024 * 1024
 
 function writeLog(message) {
   try {
+    if (fs.existsSync(logPath)) {
+      const stats = fs.statSync(logPath)
+      if (stats.size > MAX_LOG_BYTES) {
+        fs.writeFileSync(logPath, `[${new Date().toISOString()}] [LOG ROTATED: archivo reiniciado automáticamente al superar 5 MB]\n`)
+      }
+    }
     const timestamp = new Date().toISOString()
     fs.appendFileSync(logPath, `[${timestamp}] ${message}\n`)
   } catch (e) {
@@ -100,6 +107,16 @@ function ensureAppSettingsPersisted() {
     } else {
       // Actualización: restaurar la config del cliente al directorio del backend antes de arrancar
       if (fs.existsSync(bundledSettings)) {
+        try {
+          const raw = fs.readFileSync(persistedSettings, 'utf-8')
+          const parsed = JSON.parse(raw)
+          if (parsed?.Logging?.LogLevel && !parsed.Logging.LogLevel['Microsoft.EntityFrameworkCore.Database.Command']) {
+            parsed.Logging.LogLevel['Microsoft.EntityFrameworkCore.Database.Command'] = 'Warning'
+            fs.writeFileSync(persistedSettings, JSON.stringify(parsed, null, 2), 'utf-8')
+          }
+        } catch {
+          // Mantener archivo intacto si no se pudo parsear
+        }
         fs.copyFileSync(persistedSettings, bundledSettings)
         writeLog('[CONFIG] Actualización detectada: appsettings.json del cliente restaurado desde AppData.')
       }
@@ -128,6 +145,15 @@ function startBackend() {
   writeLog(`¿El archivo ejecutable existe?: ${fs.existsSync(backendPath)}`)
 
   try {
+    // Asegurar que no exista un proceso BarRestPOS.exe huérfano bloqueando el puerto 5000 o SQLite
+    if (process.platform === 'win32') {
+      try {
+        execSync('taskkill /F /IM BarRestPOS.exe /T', { stdio: 'ignore', windowsHide: true })
+      } catch {
+        // No había procesos previos en ejecución
+      }
+    }
+
     const backendDir = path.dirname(backendPath)
     writeLog(`Directorio de trabajo (CWD): ${backendDir}`)
 
@@ -288,11 +314,24 @@ ipcMain.on('open-external', async (event, url) => {
   shell.openExternal(url);
 })
 
-app.whenReady().then(() => {
-  ensureAppSettingsPersisted()
-  startBackend()
-  createWindow()
-})
+const gotTheLock = app.requestSingleInstanceLock()
+
+if (!gotTheLock) {
+  app.quit()
+} else {
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore()
+      win.focus()
+    }
+  })
+
+  app.whenReady().then(() => {
+    ensureAppSettingsPersisted()
+    startBackend()
+    createWindow()
+  })
+}
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') {

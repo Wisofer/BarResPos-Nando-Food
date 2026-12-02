@@ -1,7 +1,32 @@
 import { HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import { getApiUrl } from "../../../api/config.js";
+import { refreshAccessToken } from "../../../api/client.js";
 import { getToken } from "../../../api/token.js";
 import { invalidatePosCatalogCache } from "../utils/posCatalogLoad.js";
+
+function isJwtExpiringSoon(token, bufferSeconds = 90) {
+  if (!token || typeof token !== "string") return true;
+  try {
+    const parts = token.split(".");
+    if (parts.length < 2) return false;
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const payload = JSON.parse(atob(base64));
+    if (!payload?.exp) return false;
+    return payload.exp * 1000 <= Date.now() + bufferSeconds * 1000;
+  } catch {
+    return false;
+  }
+}
+
+async function resolveFreshTokenForHub() {
+  const current = getToken();
+  if (!current) return "";
+  if (isJwtExpiringSoon(current)) {
+    const refreshed = await refreshAccessToken();
+    if (refreshed) return refreshed;
+  }
+  return getToken() || "";
+}
 
 const DEBOUNCE_MS = 250;
 const RETRY_DELAYS = [2000, 5000, 10000, 20000, 30000];
@@ -100,7 +125,7 @@ export function ensurePosRealtimeStarted() {
   if (!connection) {
     connection = new HubConnectionBuilder()
       .withUrl(buildHubUrl(), {
-        accessTokenFactory: () => getToken() || "",
+        accessTokenFactory: resolveFreshTokenForHub,
       })
       .withAutomaticReconnect([0, 2000, 5000, 10000, 20000])
       .configureLogging(LogLevel.Warning)
@@ -177,6 +202,22 @@ export function subscribePosRealtime(topics, callback) {
       retryTimer = null;
     }
   };
+}
+
+export function stopPosRealtime() {
+  clearTimeout(retryTimer);
+  retryTimer = null;
+  retryAttempt = 0;
+  clearTimeout(refreshTimer);
+  refreshTimer = null;
+  pendingTopics.clear();
+  if (connection) {
+    const conn = connection;
+    connection = null;
+    startPromise = null;
+    notifyStatus(false);
+    conn.stop().catch(() => {});
+  }
 }
 
 export function subscribePosRealtimeStatus(callback) {

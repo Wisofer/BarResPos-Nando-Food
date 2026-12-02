@@ -43,11 +43,13 @@ function PosProcesarVentaForm({
 
   const totalAPagarCordobas = Math.max(0, baseAntesDescuento - descuentoNum);
   const totalAPagarMoneda = isUsd ? totalAPagarCordobas / tc : totalAPagarCordobas;
-  const defaultMontoRecibido = String(totalAPagarMoneda.toFixed(2));
+  const defaultMontoRecibido = String((isUsd ? Math.ceil(totalAPagarMoneda * 100 - 1e-9) / 100 : totalAPagarMoneda).toFixed(2));
   const montoRecibido = montoRecibidoOverride ?? defaultMontoRecibido;
 
   const recibidoNum = Number(montoRecibido) || 0;
   const recibidoCordobas = isUsd ? recibidoNum * tc : recibidoNum;
+  const toleranciaCordobas = isUsd ? 0.02 * tc : 0.02;
+  const efectivoInsuficiente = tipoPago === "Efectivo" && recibidoCordobas + toleranciaCordobas < totalAPagarCordobas;
   const vueltoCordobas = tipoPago === "Efectivo" ? Math.max(0, recibidoCordobas - totalAPagarCordobas) : 0;
   const vueltoMoneda = isUsd ? vueltoCordobas / tc : vueltoCordobas;
 
@@ -71,7 +73,7 @@ function PosProcesarVentaForm({
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (tipoPago === "Efectivo" && recibidoCordobas + 1e-6 < totalAPagarCordobas) {
+    if (efectivoInsuficiente) {
       return;
     }
     onGuardar?.({
@@ -272,7 +274,7 @@ function PosProcesarVentaForm({
             </div>
           )}
 
-          {tipoPago === "Efectivo" && recibidoCordobas + 1e-6 < totalAPagarCordobas && (
+          {efectivoInsuficiente && (
             <p className="mt-2 text-xs font-medium text-red-600">El efectivo recibido debe ser mayor o igual al total a pagar.</p>
           )}
         </div>
@@ -288,7 +290,7 @@ function PosProcesarVentaForm({
           </button>
           <button
             type="submit"
-            disabled={busy || (tipoPago === "Efectivo" && recibidoCordobas + 1e-6 < totalAPagarCordobas)}
+            disabled={busy || efectivoInsuficiente}
             className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-50 transition-colors ${
               tipoPago === "Efectivo"
                 ? "bg-emerald-600 hover:bg-emerald-700"

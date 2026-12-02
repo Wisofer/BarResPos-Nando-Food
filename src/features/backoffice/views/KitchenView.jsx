@@ -166,7 +166,8 @@ export function KitchenView() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState("live");
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const _now = new Date();
+  const todayStr = `${_now.getFullYear()}-${String(_now.getMonth() + 1).padStart(2, "0")}-${String(_now.getDate()).padStart(2, "0")}`;
   const [desde, setDesde] = useState(todayStr);
   const [hasta, setHasta] = useState(todayStr);
 
@@ -183,7 +184,7 @@ export function KitchenView() {
     const itemId = item?.id ?? item?.Id;
     if (!orderId || !itemId) return;
     const currentItemState = item?.Estado ?? item?.estado ?? "Pendiente";
-    const nextStateVal = currentItemState === "Listo" ? "Pendiente" : "Listo";
+    const nextStateVal = currentItemState === "Listo" ? "En Preparación" : "Listo";
     try {
       await backofficeApi.cocinaItemEstado(itemId, nextStateVal);
       await loadKitchen();
@@ -274,8 +275,8 @@ export function KitchenView() {
       const estado = (o?.estado ?? o?.Estado ?? "").toLowerCase();
       // Historial: muestra órdenes entregadas o ya pagadas (delivery paga sin pasar por "Entregado")
       if (mode === "history" && state !== "Entregado" && estado !== "pagado") return false;
-      // En vivo: oculta las ya entregadas Y las pagadas (ya terminaron)
-      if (mode === "live" && (state === "Entregado" || estado === "pagado")) return false;
+      // En vivo: oculta las ya entregadas, las pagadas y las canceladas (ya terminaron)
+      if (mode === "live" && (state === "Entregado" || estado === "pagado" || estado === "cancelado")) return false;
       if (!q) return true;
       // Búsqueda: incluye número, mesa resuelta (p.ej. "Delivery 🛵") y cliente delivery
       const mesaDisplay = resolveMesaNombre(o).toLowerCase();

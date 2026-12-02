@@ -8,7 +8,8 @@ export const authApi = {
 
   revoke: (refreshToken) => api.post("/api/v1/auth/revoke", { refreshToken }),
 
-  logout: () => api.post("/api/v1/auth/logout"),
+  logout: (refreshToken) =>
+    api.post("/api/v1/auth/logout", refreshToken ? { refreshToken } : undefined),
 
   me: () => api.get("/api/v1/auth/me"),
 };

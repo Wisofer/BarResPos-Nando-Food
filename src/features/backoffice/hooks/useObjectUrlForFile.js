@@ -10,17 +10,19 @@ export function useObjectUrlForFile(file) {
 
   useEffect(() => {
     if (!file) {
-      setObjectUrl(null);
-      return;
+      return undefined;
     }
 
     const url = URL.createObjectURL(file);
-    setObjectUrl(url);
+    const frameId = requestAnimationFrame(() => {
+      setObjectUrl(url);
+    });
 
     return () => {
+      cancelAnimationFrame(frameId);
       URL.revokeObjectURL(url);
     };
   }, [file]);
 
-  return objectUrl;
+  return file ? objectUrl : null;
 }

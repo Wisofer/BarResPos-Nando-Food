@@ -1251,6 +1251,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       return;
     }
 
+    void flushPosSyncBuffer();
     posSyncPendingCountRef.current += 1;
     posSyncChainRef.current = posSyncChainRef.current
       .then(async () => {
@@ -1668,7 +1669,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
         setPosCancelPinOpen(false);
         const remainingOrders = await refreshPosActiveOrders();
         if (remainingOrders.length > 0) {
-          await switchPosOrder(remainingOrders[0].id, true);
+          await switchPosOrder(remainingOrders[0].id, true, remainingOrders);
         } else {
           snackbar.success("Mesa liberada.");
           await closePosView();
@@ -1780,11 +1781,18 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       saleProcessingGuardRef.current = true;
       setSaleProcessing(true);
       setError("");
-      const payload = previousAttempt?.ordenId === Number(saleOrdenId) ? previousAttempt : buildPagoPayload({
+      const freshPayload = buildPagoPayload({
         ordenId: saleOrdenId,
         form,
         defaultObservaciones: "Pago POS",
       });
+      const sameAttempt =
+        previousAttempt?.ordenId === Number(saleOrdenId) &&
+        previousAttempt.tipoPago === freshPayload.tipoPago &&
+        previousAttempt.moneda === freshPayload.moneda &&
+        Number(previousAttempt.montoPagado) === Number(freshPayload.montoPagado) &&
+        Number(previousAttempt.descuentoMonto || 0) === Number(freshPayload.descuentoMonto || 0);
+      const payload = sameAttempt ? previousAttempt : freshPayload;
 
       pendingPaymentRef.current = payload;
       let resp;
@@ -1816,7 +1824,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
       setSaleBackendTotal(null);
       const remainingOrders = await refreshPosActiveOrders();
       if (remainingOrders.length > 0) {
-        await switchPosOrder(remainingOrders[0].id, true);
+        await switchPosOrder(remainingOrders[0].id, true, remainingOrders);
       } else {
         await closePosView();
         await loadTables();

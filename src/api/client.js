@@ -159,6 +159,14 @@ async function request(path, options = {}, retryOnUnauthorized = true, withEnvel
   return unwrapApiResponse(json);
 }
 
+export async function refreshAccessToken() {
+  try {
+    return await runRefreshTokenFlow();
+  } catch {
+    return null;
+  }
+}
+
 export const api = {
   get: (path) => request(path, { method: "GET" }),
   post: (path, body) => request(path, { method: "POST", body }),

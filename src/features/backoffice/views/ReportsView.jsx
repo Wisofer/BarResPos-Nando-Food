@@ -32,7 +32,6 @@ export function ReportsView({ currencySymbol = "C$" }) {
     ventasResumenVista,
     loadReportData,
     exportReport,
-    exportCategoriaDesglose,
     resetFilters,
     ventasRows,
     productosTopRows,

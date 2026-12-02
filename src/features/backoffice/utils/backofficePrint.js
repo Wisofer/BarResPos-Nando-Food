@@ -1,4 +1,5 @@
 import { getApiUrl } from "../../../api/config.js";
+import { refreshAccessToken } from "../../../api/client.js";
 import { getToken } from "../../../api/token.js";
 
 const KITCHEN_PRINT_AUTO_FAIL_INFO =
@@ -64,22 +65,30 @@ export function withImpressionAccessTokenQuery(absoluteUrl) {
  */
 export async function openBackendPrintUrl(url) {
   if (!url) return false;
-  const token = getToken();
   const resolved = resolveBackendAssetUrl(url);
-  const fetchUrl = withImpressionAccessTokenQuery(resolved);
-  if (!fetchUrl) return false;
-  
-  try {
-    const res = await fetch(fetchUrl, {
+  if (!resolved) return false;
+
+  const postPrint = (authToken) =>
+    fetch(resolved, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
       },
+      signal: AbortSignal.timeout(20000),
     });
-    
+
+  try {
+    let res = await postPrint(getToken());
+    if (res.status === 401) {
+      const freshToken = await refreshAccessToken();
+      if (freshToken) {
+        res = await postPrint(freshToken);
+      }
+    }
+
     if (!res.ok) return false;
-    
+
     const data = await res.json().catch(() => ({}));
     console.log("Impresión nativa exitosa:", data);
     return true;
