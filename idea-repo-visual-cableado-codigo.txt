@@ -1,0 +1,157 @@
+================================================================================
+IDEA DE PROYECTO: REPO VISUAL DE CABLEADO DE CODIGO EN VIVO ("CodeFlow X-Ray")
+Fecha: 2026-12-02
+================================================================================
+
+1. OBJETIVO DE LA IDEA
+--------------------------------------------------------------------------------
+Crear una herramienta visual (repositorio independiente y reutilizable) que
+permita abrir una segunda ventana/pantalla y ver en tiempo real TODO el
+"cableado" de un sistema mientras lo usas:
+
+  Ejemplo al hacer Login:
+  [Pantalla Login]
+      ---> [POST /api/v1/auth/login]
+      ---> [AuthApiController.Login()]
+      ---> [SQLite / EF Core: SELECT Usuarios]
+      ---> [SignalR /hubs/pos connect]
+      ---> [Pantalla Mesas]
+
+En ese mapa visual cada paso y cada cable se ilumina segun lo que ocurrio:
+  - VERDE     : Ejecuto correctamente y rapido (ej. 42 ms).
+  - AMARILLO  : Lento o advertencia (ej. > 500 ms, consultas repetidas N+1,
+                reintentos de red).
+  - ROJO      : Error o bug detectado (HTTP 400/401/409/500, excepcion C#,
+                error de React, CORS bloqueado, timeout o fallo de BD).
+
+Al hacer clic en cualquier nodo o cable rojo, un panel lateral muestra:
+  - Archivo y linea aproximada donde ocurrio el fallo.
+  - Que envio el usuario (payload / accion / ruta).
+  - Que respondio el backend (status, mensaje, stack trace).
+  - Que consultas SQL corrieron y cuanto tardo cada una.
+
+
+2. HERRAMIENTAS EXISTENTES EN EL MERCADO (PARA PROBAR O COMPARAR ANTES)
+--------------------------------------------------------------------------------
+Antes o en paralelo a construir la tuya, conviene conocer las 3 referencias
+principales que ya existen:
+
+A) AppMap (Extension VS Code / JetBrains)
+   - Graba el codigo mientras interactuas con la app y genera diagramas de
+     secuencia y mapas de dependencias hasta nivel de clase/metodo/SQL.
+   - Detecta bugs de rendimiento (N+1), errores y problemas de seguridad.
+   - Sitio: https://appmap.io
+
+B) .NET Aspire Dashboard + OpenTelemetry (Gratis, oficial de Microsoft)
+   - Panel web en vivo ideal para stacks .NET 9 + React.
+   - Captura trazas distribuidas (Frontend -> API -> EF Core SQL -> SignalR),
+     logs estructurados y tiempos por cada paso.
+   - Permite detectar errores y cuellos de botella casi sin escribir codigo.
+   - Sitio: https://aspire.dev
+
+C) Sentry / Highlight.io / LogRocket
+   - Grabacion de sesion de usuario (que boton toco) + red + consola + errores
+     de backend para reproducir bugs reales de clientes en produccion.
+
+Diferencia clave de TU repo visual:
+  Ninguna de las herramientas anteriores ofrece un "tablero de cables animados
+  en vivo" estilo mapa de nodos interactivo pensado a medida para conectar
+  facilmente cualquiera de tus sistemas (React + .NET / Node) en una segunda
+  pantalla durante pruebas y auditorias.
+
+
+3. ARQUITECTURA DEL REPO PROPIO (3 PIEZAS DESACOPLADAS)
+--------------------------------------------------------------------------------
+Para que sirva con BarResPos y con cualquier otro sistema futuro, se crea como
+un repositorio separado (ejemplo: `codeflow-xray`):
+
+  codeflow-xray/
+  |-- server-collector/     (Servidor Node/WebSocket que recibe trazas en vivo)
+  |-- visual-board/         (App React + React Flow que dibuja nodos y cables)
+  |-- sdk-frontend/         (Conector ligero para apps React/Vite/Electron)
+  |-- sdk-dotnet/           (Middleware + EF Core Interceptor para ASP.NET Core)
+  |-- sdk-node/             (Opcional: Middleware para Express/NestJS)
+
+Como viaja la informacion (el truco clave: el `X-Trace-Id`):
+  1) El usuario toca un boton en la App (ej. "Iniciar sesion" o "Abrir mesa").
+  2) `sdk-frontend` crea un ID unico por accion (ej. `trace_01J...`), registra
+     la accion UI y agrega automaticamente el header `X-Trace-Id` a cada `fetch`
+     o llamada SignalR que salga de esa accion.
+  3) `sdk-dotnet` (Middleware en ASP.NET Core) lee `X-Trace-Id`, mide:
+       - Controlador y accion ejecutada
+       - Consultas SQL reales via EF Core `DbCommandInterceptor`
+       - Broadcasts de SignalR
+       - Excepciones / codigos HTTP 4xx y 5xx
+     y envia los eventos al `server-collector` (solo cuando el modo diagnostico
+     este activado por variable de entorno, para impacto CERO en produccion).
+  4) `server-collector` agrupa todos los eventos por `X-Trace-Id` y los transmite
+     por WebSocket al `visual-board`.
+  5) `visual-board` (React Flow) enciende el grafo en vivo, anima el recorrido
+     y marca automaticamente bugs y cuellos de botella.
+
+
+4. FORMATO ESTANDAR DE EVENTOS (CONTRATO JSON)
+--------------------------------------------------------------------------------
+Cada paso capturado (frontend, API, SQL, SignalR o error) usa un evento simple:
+
+{
+  "traceId": "tr_20261202_001",
+  "spanId": "sp_02",
+  "parentSpanId": "sp_01",
+  "layer": "ui | http | controller | service | db | signalr",
+  "source": "LoginView.jsx",
+  "target": "POST /api/v1/auth/login",
+  "status": "ok | warn | error",
+  "durationMs": 42,
+  "timestamp": "2026-12-02T16:15:00.123Z",
+  "meta": {
+    "httpStatus": 200,
+    "sql": "SELECT * FROM Usuarios WHERE NombreUsuario = @p0",
+    "errorMessage": null,
+    "stack": null
+  }
+}
+
+
+5. REGLAS AUTOMATICAS DE DETECCION DE BUGS EN EL TABLERO
+--------------------------------------------------------------------------------
+El tablero puede analizar cada traza y levantar alertas automaticas:
+  - [BUG ROJO] Error HTTP 500 o excepcion no controlada en backend.
+  - [BUG ROJO] Error de red / CORS / timeout / promesa rechazada en frontend.
+  - [BUG ROJO] Doble envio accidental (mismo POST disparado 2 veces en < 300ms).
+  - [ALERTA AMARILLA] Consulta lenta (> 300 ms) o endpoint lento (> 800 ms).
+  - [ALERTA AMARILLA] Problema N+1 (mas de 10 queries SQL en un solo request).
+  - [ALERTA AMARILLA] Error 401/409/400 silencioso (fallo en API pero el usuario
+                      no vio ningun mensaje en pantalla).
+
+
+6. PLAN DE CONSTRUCCION POR FASES (PARA HACERLO MAS ADELANTE)
+--------------------------------------------------------------------------------
+Fase 1 - MVP de Trazado (1-2 dias):
+  - Crear `server-collector` (WebSocket en puerto local ej. 4777).
+  - Crear `visual-board` con React + React Flow + panel inspector lateral.
+  - Conectar `sdk-frontend` (interceptor de `fetch` + errores globales) y
+    `sdk-dotnet` (middleware HTTP + excepciones).
+  - Probar con Login + Abrir Mesa en BarResPos.
+
+Fase 2 - Profundidad de Base de Datos y Tiempo Real:
+  - Agregar EF Core `DbCommandInterceptor` para ver cada query SQLite + tiempo.
+  - Agregar hook de eventos SignalR para ver el cable `Backend ---> Tablet`.
+
+Fase 3 - Detector Automatico de Bugs y Grabacion:
+  - Agregar reglas automaticas (N+1, doble click, errores silenciosos, lentitud).
+  - Agregar boton "Grabar sesion / Exportar reporte JSON o HTML" para guardar
+    evidencia de auditorias o compartirla con IA para corregir bugs directo.
+
+Fase 4 - Seguridad y Cero Impacto en Produccion:
+  - Activar los SDK unicamente con una variable de entorno explicita
+    (ej. `ENABLE_CODEFLOW_XRAY=true`), de modo que el instalador de produccion
+    del cliente nunca envie telemetria ni pierda rendimiento.
+
+
+7. PROXIMO PASO CUANDO QUIERAS ARRANCAR
+--------------------------------------------------------------------------------
+Solo dime: "Vamos a crear el repo visual CodeFlow X-Ray (Fase 1)" en una nueva
+carpeta/repositorio aparte, y armamos el MVP conectado en modo prueba para ver
+el cableado en vivo.
+================================================================================
