@@ -67,11 +67,11 @@ export function DeliveryCartPanel({
                         onChange={(e) => onChangeLineNota(item.lineId, e.target.value)}
                         disabled={loading || isPedidoBloqueado || !cajaAbierta || isSentLine}
                         placeholder="ej. sin cebolla"
-                        className="box-border w-full min-w-0 rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
+                        className="box-border w-full min-w-[84px] rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
                       />
                     </td>
-                    <td className="px-2 py-2 align-middle">
-                      <div className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white/90 backdrop-blur-sm p-0.5 shadow-sm">
+                    <td className="whitespace-nowrap px-2 py-2 align-middle">
+                      <div className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-white/90 backdrop-blur-sm p-0.5 shadow-sm">
                         <button
                           type="button"
                           onClick={() => onUpdateQty(item.lineId, -1)}

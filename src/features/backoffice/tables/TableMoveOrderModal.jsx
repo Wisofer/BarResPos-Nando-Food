@@ -99,7 +99,7 @@ export function TableMoveOrderModal({
               <div>
                 <h3 className="text-base font-bold text-slate-800">Seleccionar Mesa Destino</h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Elige una de las mesas libres en el catálogo.
+                  Elige una mesa libre para mover el pedido.
                 </p>
               </div>
 
@@ -136,8 +136,7 @@ export function TableMoveOrderModal({
                 ))}
               </div>
 
-              <div className="rounded-xl border border-slate-100 bg-slate-50/30 p-2.5">
-                <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-64 overflow-y-auto pr-1">
                   {filteredCandidates.length === 0 ? (
                     <div className="col-span-full py-12 text-center text-xs text-slate-400 italic">
                       Ninguna mesa libre coincide con los filtros.
@@ -182,7 +181,6 @@ export function TableMoveOrderModal({
                       );
                     })
                   )}
-                </div>
               </div>
             </div>
 

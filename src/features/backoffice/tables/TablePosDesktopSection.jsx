@@ -102,11 +102,11 @@ export function TablePosDesktopSection({
                           onChange={(e) => updateCartNotas(item.lineId, e.target.value)}
                           disabled={posActionBusy || isSentLine}
                           placeholder="Nota adicional"
-                          className="box-border w-full min-w-0 rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
+                          className="box-border w-full min-w-[84px] rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-800 placeholder:text-slate-400"
                         />
                       </td>
-                      <td className="px-2 py-2 align-middle">
-                        <div className="inline-flex items-center gap-1 rounded-md border border-slate-300 bg-white p-0.5">
+                      <td className="whitespace-nowrap px-2 py-2 align-middle">
+                        <div className="inline-flex shrink-0 items-center gap-1 rounded-md border border-slate-300 bg-white p-0.5">
                           <button
                             type="button"
                             onClick={() => updateCartQty(item.lineId, -1)}
@@ -192,7 +192,7 @@ export function TablePosDesktopSection({
         )}
       </article>
 
-      <article className="min-h-[340px] rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-lg shadow-slate-200/50 lg:min-h-0 lg:h-full">
+      <article className="flex min-h-[340px] flex-col rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-lg shadow-slate-200/50 lg:min-h-0 lg:h-full">
         {posInlineOpcionesPick && posInlineOpcionesProduct ? (
           <PosInlineOpcionesPanel
             product={posInlineOpcionesProduct}
@@ -202,7 +202,7 @@ export function TablePosDesktopSection({
             onBack={onCloseInlineOpciones}
             currencySymbol={currencySymbol}
             disabled={posActionBusy || !cajaAbierta}
-            gridClassName={`max-h-[420px] ${posProductGridClass} lg:h-[calc(100%-5.5rem)] lg:max-h-full`}
+            gridClassName={`max-h-[420px] ${posProductGridClass} lg:flex-1 lg:min-h-0 lg:max-h-full`}
             tileClassName={posOpcionTileShell}
           />
         ) : (
@@ -211,12 +211,12 @@ export function TablePosDesktopSection({
               value={posSearch}
               onChange={(e) => setPosSearch(e.target.value)}
               placeholder="Búsqueda de productos"
-              className="mb-3 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
+              className="mb-3 shrink-0 w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
             />
             {posLoading ? (
               <ListSkeleton rows={4} />
             ) : (
-              <div className={`max-h-[420px] ${posProductGridClass} lg:h-[calc(100%-2.5rem)] lg:max-h-full`}>
+              <div className={`max-h-[420px] ${posProductGridClass} lg:flex-1 lg:min-h-0 lg:max-h-full`}>
                 {filteredPosProducts.map((p) => (
                   <PosProductCatalogTile
                     key={p.id}

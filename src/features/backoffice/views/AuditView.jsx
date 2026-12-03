@@ -18,7 +18,7 @@ import {
   Coffee,
   Package
 } from "lucide-react";
-import { BackofficePageShell } from "../components/Skeletons.jsx";
+import { BackofficePageShell, ReportsTableSkeleton } from "../components/Skeletons.jsx";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { formatDateTime } from "../../../utils/format.js";
@@ -355,10 +355,7 @@ export function AuditView() {
       {/* Timeline Section */}
       <div className="rounded-2xl border border-slate-200/80 bg-white dark:bg-slate-900 dark:border-slate-800 p-6 shadow-sm">
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <RefreshCw className="h-8 w-8 text-slate-400 animate-spin" />
-            <p className="text-sm text-slate-500 dark:text-slate-400">Cargando bitácora...</p>
-          </div>
+          <ReportsTableSkeleton rows={6} />
         ) : logs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2 text-center">
             <ClipboardList className="h-10 w-10 text-slate-300 dark:text-slate-650" />

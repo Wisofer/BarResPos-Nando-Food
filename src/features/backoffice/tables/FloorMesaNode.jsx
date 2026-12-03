@@ -244,7 +244,7 @@ export const FloorMesaNode = React.memo(function FloorMesaNode({
                     ? "RESERVADA" 
                     : cajaAbierta 
                       ? "Doble clic" 
-                      : "Caja cerrada"
+                      : ""
                 }
               </span>
             </button>

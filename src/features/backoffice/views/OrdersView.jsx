@@ -1,4 +1,4 @@
-import { BackofficeListSkeletonLoading, BackofficePageShell } from "../components/Skeletons.jsx";
+import { BackofficePageShell, TablePageSkeleton } from "../components/Skeletons.jsx";
 import { CancelPedidoPinModal } from "../components/CancelPedidoPinModal.jsx";
 import { useOrdersManagement } from "../hooks/useOrdersManagement.js";
 import { OrdersKpiGrid } from "../components/orders/OrdersKpiGrid.jsx";
@@ -51,7 +51,7 @@ export function OrdersView({ currencySymbol = "C$" }) {
   }
 
   if (om.loading && !om.listHasLoadedOnce) {
-    return <BackofficeListSkeletonLoading rows={6} maxWidth="7xl" />;
+    return <TablePageSkeleton showKpis kpiCount={4} rows={6} maxWidth="7xl" />;
   }
 
   const listBusy = om.loading && om.listHasLoadedOnce;

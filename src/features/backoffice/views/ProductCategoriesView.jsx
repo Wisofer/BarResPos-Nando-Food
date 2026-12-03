@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ChefHat, Pencil, Plus, PowerOff, Receipt, Trash2, Wine } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
-import { BackofficeListSkeletonLoading } from "../components/Skeletons.jsx";
+import { TablePageSkeleton } from "../components/Skeletons.jsx";
 import { BackofficeDialog } from "../components/BackofficeDialog.jsx";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { ConfirmModal } from "../../../components/ui/ConfirmModal.jsx";
@@ -174,7 +174,7 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
     }
   };
 
-  if (loading) return <BackofficeListSkeletonLoading rows={8} />;
+  if (loading) return <TablePageSkeleton rows={6} />;
 
   return (
     <div className="space-y-4">

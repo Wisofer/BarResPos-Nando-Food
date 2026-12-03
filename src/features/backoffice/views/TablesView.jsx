@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { usePosRealtime } from "../hooks/usePosRealtime.js";
 import {
-  BackofficeStatCardsListSkeleton,
+  MesasGridSkeleton,
 } from "../components/Skeletons.jsx";
 import { PosProductOpcionesModal } from "../components/PosProductOpcionesModal.jsx";
 import { PosProcesarVentaModal } from "../components/PosProcesarVentaModal.jsx";
@@ -509,7 +509,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
           setError("");
           await backofficeApi.patchMesaEstado(posTable.id, "Reservada");
           await loadTables();
-          await refreshPosTableFromBackend(posTable.id);
+          closePosView();
           snackbar.success("Mesa reservada.");
         },
       );
@@ -683,7 +683,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   }
 
   const posProductGridClass =
-    "grid auto-rows-min grid-cols-2 gap-2 overflow-auto content-start items-stretch sm:grid-cols-3";
+    "grid auto-rows-min grid-cols-2 gap-2 overflow-auto content-start items-stretch xl:grid-cols-3";
   /** Sub-opciones de un producto (sin imagen). Mismo gradiente que `PosProductCatalogTile` sin imagen. */
   const posOpcionTileShell =
     "flex min-h-[96px] w-full flex-col justify-end gap-0.5 rounded-lg border border-slate-200/90 bg-gradient-to-b from-slate-200 to-slate-500 px-2.5 py-2.5 text-left text-[10px] font-bold leading-tight text-white shadow sm:min-h-[104px] [text-shadow:0_0_6px_rgba(255,255,255,0.35),0_1px_2px_rgba(0,0,0,0.08),0_0_1px_rgba(255,255,255,0.4)] disabled:cursor-not-allowed disabled:opacity-60";
@@ -1902,7 +1902,7 @@ export function TablesView({ onPosOpenChange, currencySymbol = "C$", openView })
   }, [planoFullScreen]);
 
   if (loading) {
-    return <BackofficeStatCardsListSkeleton listRows={5} />;
+    return <MesasGridSkeleton />;
   }
 
   if (posOpen && posTable) {

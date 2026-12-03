@@ -12,7 +12,7 @@ import {
   YAxis,
 } from "recharts";
 import { backofficeApi } from "../services/backofficeApi.js";
-import { BackofficePageShell, BackofficeStatCardsListSkeleton } from "../components/Skeletons.jsx";
+import { BackofficePageShell, DashboardSkeleton } from "../components/Skeletons.jsx";
 import { formatCurrency } from "../utils/currency.js";
 import { buildDashboardSalesSeries, dashboardTransaccionesHoy } from "../utils/dashboardResumen.js";
 
@@ -212,7 +212,7 @@ export function DashboardView({ currencySymbol = "C$" }) {
   const cashStrokeDashoffset = circumference - (cashPercent / 100) * circumference;
 
   if (loading) {
-    return <BackofficeStatCardsListSkeleton listRows={4} maxWidth="7xl" />;
+    return <DashboardSkeleton />;
   }
 
   return (

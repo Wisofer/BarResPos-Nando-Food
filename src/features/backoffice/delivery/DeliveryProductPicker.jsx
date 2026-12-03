@@ -21,8 +21,7 @@ export function DeliveryProductPicker({
 }) {
   return (
     <article className="flex min-h-0 flex-col rounded-2xl border border-slate-200 bg-white/90 backdrop-blur-sm p-4 shadow-lg shadow-slate-200/50">
-      <h3 className="mb-3 text-sm font-bold text-slate-800">Búsqueda de productos</h3>
-      <label className="mb-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm">
+      <label className="mb-3 flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/10 transition-all">
         <Search className="h-4 w-4 text-slate-400" />
         <input
           value={search}
@@ -35,8 +34,8 @@ export function DeliveryProductPicker({
       <div
         className={
           inlineOpcionesPick && inlineOpcionesProduct
-            ? "flex min-h-0 flex-1 flex-col rounded-xl border border-slate-200 p-3"
-            : `min-h-0 flex-1 rounded-xl border border-slate-200 p-3 ${productGridClass}`
+            ? "flex min-h-0 flex-1 flex-col"
+            : `min-h-0 flex-1 ${productGridClass}`
         }
       >
         {inlineOpcionesPick && inlineOpcionesProduct ? (

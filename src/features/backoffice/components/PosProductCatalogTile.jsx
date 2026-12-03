@@ -17,13 +17,19 @@ export function PosProductCatalogTile({ product, onClick, disabled }) {
       className="group relative min-h-[96px] w-full overflow-hidden rounded-lg border border-slate-200/90 text-left text-white shadow transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/50 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 enabled:hover:-translate-y-0.5 enabled:hover:border-sky-400/40 enabled:hover:shadow-md enabled:hover:shadow-slate-300/20 enabled:active:scale-[0.99] enabled:active:brightness-[0.99] motion-reduce:transition-none motion-reduce:enabled:hover:translate-y-0 sm:min-h-[104px] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow"
     >
       {url && !imgFailed ? (
-        <img
-          src={url}
-          alt=""
-          onError={() => setImgFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-active:scale-100 motion-reduce:group-hover:scale-100"
-          loading="lazy"
-        />
+        <>
+          <img
+            src={url}
+            alt=""
+            onError={() => setImgFailed(true)}
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105 group-active:scale-100 motion-reduce:group-hover:scale-100"
+            loading="lazy"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent"
+            aria-hidden
+          />
+        </>
       ) : (
         <div
           className="absolute inset-0 bg-gradient-to-b from-slate-200 to-slate-500 transition duration-200 group-hover:brightness-105 group-active:brightness-95 motion-reduce:group-hover:brightness-100"

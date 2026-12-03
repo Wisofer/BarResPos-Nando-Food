@@ -158,7 +158,7 @@ export function SettingsVisualTab({
               type="button"
               onClick={() => void saveDatosEstablecimiento()}
               disabled={saving}
-              className="rounded-lg bg-blue-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-blue-700 shadow-sm shadow-blue-500/10 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="rounded-lg bg-indigo-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 shadow-sm shadow-indigo-500/10 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {saving ? "Guardando..." : "Guardar cambios"}
             </button>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Maximize2, Minimize2, Package, UserCircle } from "lucide-react";
+import { Bell, Maximize2, Minimize2, Package } from "lucide-react";
 import { displayUserName } from "../../../utils/authUser.js";
 import { cn } from "../../../utils/cn.js";
 
@@ -54,7 +54,7 @@ export function BackofficeShellHeaderActions({
   const btnActive = "bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-white";
 
   const panelClass =
-    "z-[100] max-h-[min(24rem,75dvh)] w-[min(22rem,calc(100vw-1.25rem))] overflow-hidden rounded-2xl border border-slate-200/60 bg-white/90 backdrop-blur-xl shadow-2xl shadow-slate-200/40 dark:border-slate-700/50 dark:bg-slate-900/90 dark:shadow-black/30";
+    "z-[100] max-h-[min(24rem,75dvh)] w-[min(22rem,calc(100vw-1.25rem))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/60 dark:border-slate-700/50 dark:bg-slate-900 dark:shadow-black/30";
 
   const toggleFullscreen = async () => {
     try {
@@ -188,21 +188,21 @@ export function BackofficeShellHeaderActions({
           <div
             className={cn(
               "absolute max-sm:fixed max-sm:left-3 max-sm:right-3 max-sm:top-[4.25rem] sm:right-0 sm:top-[calc(100%+0.5rem)]",
-              "z-[100] w-[min(19rem,calc(100vw-1.25rem))] overflow-hidden rounded-2xl border border-slate-200/60 bg-white/90 backdrop-blur-xl shadow-2xl shadow-slate-200/40 dark:border-slate-700/50 dark:bg-slate-900/90 dark:shadow-black/30"
+              "z-[100] w-[min(21rem,calc(100vw-1.25rem))] overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xl shadow-slate-200/60 dark:border-slate-700/50 dark:bg-slate-900 dark:shadow-black/30"
             )}
             role="dialog"
             aria-label="Perfil de usuario"
           >
-            <div className="flex gap-4 border-b border-slate-200/60 bg-gradient-to-br from-slate-50 to-white p-5 dark:border-slate-700/50 dark:from-slate-800/50 dark:to-slate-900/50">
+            <div className="flex items-start gap-3.5 border-b border-slate-100 bg-slate-50/70 p-4 dark:border-slate-700/50 dark:bg-slate-800/50">
               <div
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/30 dark:from-blue-600 dark:to-blue-700 dark:shadow-blue-500/40"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-base font-bold text-white"
                 aria-hidden
               >
-                <UserCircle className="h-10 w-10" strokeWidth={1.5} />
+                {(displayUserName(user)?.[0] || "U").toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Sesión</p>
-                <p className="mt-1 truncate text-base font-bold text-slate-900 dark:text-slate-100">{displayUserName(user)}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-400">Sesión</p>
+                <p className="mt-0.5 text-sm font-bold leading-snug text-slate-900 dark:text-slate-100">{displayUserName(user)}</p>
                 {user?.nombreCompleto &&
                   user?.nombreUsuario &&
                   String(user.nombreCompleto).trim() !== String(user.nombreUsuario).trim() && (

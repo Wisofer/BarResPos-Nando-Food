@@ -17,10 +17,9 @@ export function TablesMesaCard({
   return (
     <article
       className={`relative group rounded-xl border p-2.5 shadow-sm transition ${
-        cajaAbierta ? "hover:-translate-y-0.5 hover:shadow-md" : "opacity-95"
+        cajaAbierta ? "hover:-translate-y-0.5 hover:shadow-md" : "opacity-65"
       } ${shell}`}
     >
-      {!cajaAbierta && <div className="absolute inset-0 z-10 rounded-xl bg-slate-900/20" />}
       {isAdmin && (
         <>
           <div className="absolute right-2 top-2 z-20 hidden gap-1 lg:flex opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition">
@@ -110,28 +109,29 @@ export function TablesMesaCard({
             </p>
           )}
         </div>
-        {estado === "Ocupada" ? (
+        {estado === "Ocupada" && table.activeOrdersCount > 1 ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
             <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-            {table.activeOrdersCount > 0 ? `${table.activeOrdersCount} ord.` : "Ocupada"}
+            {`${table.activeOrdersCount} órdenes`}
           </span>
-        ) : estado === "Reservada" ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">
-            Reservada
+        ) : !cajaAbierta ? (
+          <span
+            className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-slate-100 text-slate-400"
+            title="Caja cerrada"
+          >
+            <Lock className="h-3 w-3" />
           </span>
         ) : null}
       </div>
 
-      <button type="button" onClick={() => onOpenPos(table)} className="w-full" disabled={!cajaAbierta}>
+      <button
+        type="button"
+        onClick={() => onOpenPos(table)}
+        className={`w-full ${!cajaAbierta ? "cursor-not-allowed" : "cursor-pointer"}`}
+        disabled={!cajaAbierta}
+      >
         <img src={tableIllustration} alt={`Mesa ${table.displayId}`} className="mx-auto h-20 w-full object-contain" />
       </button>
-
-      {!cajaAbierta && (
-        <div className="pointer-events-none absolute bottom-2 left-2 right-2 z-20 inline-flex items-center justify-center gap-1 rounded-md bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-700">
-          <Lock className="h-3.5 w-3.5" />
-          Bloqueada por caja cerrada
-        </div>
-      )}
     </article>
   );
 }

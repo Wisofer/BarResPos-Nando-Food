@@ -6,6 +6,15 @@ import { TicketPreviewModal } from "../components/ui/TicketPreviewModal.jsx";
 import { BackofficeShellHeaderActions } from "../features/backoffice/components/BackofficeShellHeaderActions.jsx";
 import { MobileNav } from "../features/backoffice/components/MobileNav.jsx";
 import { SidebarNav } from "../features/backoffice/components/SidebarNav.jsx";
+import {
+  CashierSkeleton,
+  DashboardSkeleton,
+  KitchenSkeleton,
+  MesasGridSkeleton,
+  ProductsGridSkeleton,
+  SettingsSkeleton,
+  TablePageSkeleton,
+} from "../features/backoffice/components/Skeletons.jsx";
 import { NAV_ITEMS } from "../features/backoffice/constants.js";
 import { backofficeApi } from "../features/backoffice/services/backofficeApi.js";
 import { PAGINATION } from "../features/backoffice/constants/pagination.js";
@@ -15,6 +24,31 @@ import { pickPortalTagline } from "../features/backoffice/utils/portalConfig.js"
 import { canAccessView, getAllowedViewIds } from "../features/backoffice/utils/auth.js";
 import { displayUserName } from "../utils/authUser.js";
 import { usePosRealtime } from "../features/backoffice/hooks/usePosRealtime.js";
+
+function renderModuleSkeleton(viewId) {
+  switch (viewId) {
+    case "dashboard":
+      return <DashboardSkeleton />;
+    case "tables":
+      return <MesasGridSkeleton />;
+    case "products":
+      return <ProductsGridSkeleton />;
+    case "orders":
+      return <TablePageSkeleton showKpis kpiCount={4} rows={6} maxWidth="7xl" />;
+    case "reports":
+      return <TablePageSkeleton showKpis kpiCount={3} rows={5} maxWidth="7xl" />;
+    case "kitchen":
+      return <KitchenSkeleton />;
+    case "cashier":
+      return <CashierSkeleton />;
+    case "settings":
+      return <SettingsSkeleton />;
+    case "audit":
+      return <TablePageSkeleton rows={6} maxWidth="7xl" />;
+    default:
+      return <TablePageSkeleton rows={6} />;
+  }
+}
 
 const CashierView = lazy(() => import("../features/backoffice/views/CashierView.jsx").then((module) => ({ default: module.CashierView })));
 const ClientsView = lazy(() => import("../features/backoffice/views/ClientsView.jsx").then((module) => ({ default: module.ClientsView })));
@@ -358,7 +392,7 @@ export function AuthHome() {
 
         <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
           {showViewHeader && (
-            <header className="hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:flex">
+            <header className="relative z-40 hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200/90 bg-white px-4 sm:px-6 lg:flex">
               <div className="flex min-w-0 items-center gap-3">
                 <button
                   type="button"
@@ -396,13 +430,7 @@ export function AuthHome() {
             </header>
           )}
           <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto lg:p-5">
-            <Suspense
-              fallback={
-                <div className="flex flex-1 items-center justify-center p-8 text-sm font-medium text-slate-500">
-                  Cargando módulo...
-                </div>
-              }
-            >
+            <Suspense fallback={renderModuleSkeleton(activeView)}>
               <ActiveView 
                 currencySymbol={currencySymbol} 
                 exchangeRate={tipoCambio} 

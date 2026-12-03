@@ -60,7 +60,7 @@ export function SettingsPrintersTab({
       <section className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-100 p-5">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-            <Printer className="h-5 w-5 text-blue-500" />
+            <Printer className="h-5 w-5 text-indigo-600" />
             Impresoras Térmicas (Nativas)
           </h3>
           <p className="mt-1 text-xs text-slate-500">
@@ -91,7 +91,7 @@ export function SettingsPrintersTab({
                     value={values[field.key]}
                     onChange={(e) => setters[field.key](e.target.value)}
                     placeholder={field.placeholder}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 focus:outline-none"
                   />
                 </div>
               </div>
@@ -101,13 +101,13 @@ export function SettingsPrintersTab({
 
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-50 p-5 border-t border-slate-100">
           <p className="text-xs text-slate-500">
-            💡 <b>Tip:</b> Si tienes solo una impresora, escribe el mismo nombre en todas las cajas.
+            <b>Tip:</b> Si tienes solo una impresora, escribe el mismo nombre en todas las cajas.
           </p>
           <button
             type="button"
             onClick={() => void savePrinters()}
             disabled={saving}
-            className="w-full sm:w-auto rounded-lg bg-blue-600 px-6 py-2.5 text-sm font-bold text-white transition-all hover:bg-blue-700 disabled:opacity-50"
+            className="w-full sm:w-auto rounded-lg bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white transition-all hover:bg-indigo-700 disabled:opacity-50 cursor-pointer"
           >
             Guardar
           </button>

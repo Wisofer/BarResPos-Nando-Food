@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, ChefHat, RefreshCw, Search, History, LayoutGrid, Clock } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { usePosRealtime } from "../hooks/usePosRealtime.js";
-import { BackofficeListSkeletonLoading } from "../components/Skeletons.jsx";
+import { KitchenSkeleton } from "../components/Skeletons.jsx";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { opcionesResumenSoloTextoOpcion } from "../utils/productoOpciones.js";
 
@@ -396,7 +396,7 @@ export function KitchenView() {
     return getKdsCards(filtered);
   }, [filtered, mode]);
 
-  if (loading) return <BackofficeListSkeletonLoading rows={6} />;
+  if (loading) return <KitchenSkeleton />;
 
   return (
     <div className="min-w-0 flex flex-col h-[calc(100vh-80px)]">

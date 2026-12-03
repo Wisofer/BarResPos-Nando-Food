@@ -1,37 +1,51 @@
 import React from "react";
 import { Lock, RefreshCw, Unlock } from "lucide-react";
+import { formatCurrency } from "../../utils/currency.js";
+import { cierreHistorialMontoReal, cierreHistorialTotalVentas } from "../../utils/caja.js";
 
 export function CashierStatusCards({
   cajaAbierta,
-  showApertura,
   setShowApertura,
-  showCierreForm,
   setShowCierreForm,
   onRefresh,
   processing = false,
+  latestCierre = null,
+  currencySymbol = "C$",
 }) {
-  if (!cajaAbierta && !showApertura) {
+  if (!cajaAbierta) {
+    const ultimoContado = latestCierre ? cierreHistorialMontoReal(latestCierre) : null;
+    const ultimaVenta = latestCierre ? cierreHistorialTotalVentas(latestCierre) : null;
+    const montoRef = ultimoContado ?? ultimaVenta;
+
     return (
-      <article className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm relative overflow-hidden">
-        <div className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-          Turno cerrado
-        </div>
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
-          <Lock className="h-8 w-8" strokeWidth={1.6} />
-        </div>
-        <h2 className="text-xl font-bold text-slate-900 tracking-tight">Caja Cerrada</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
-          Abre la caja registradora con el fondo inicial para comenzar a cobrar pedidos.
-        </p>
-        <button
-          type="button"
-          onClick={() => setShowApertura(true)}
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm active:scale-95 transition cursor-pointer"
-        >
-          Abrir Caja Registradora
-        </button>
-      </article>
+      <div className="mx-auto max-w-md py-4">
+        <article className="rounded-2xl border border-slate-200/90 bg-white p-8 text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+            <Lock className="h-6 w-6" strokeWidth={1.9} />
+          </div>
+          <h2 className="text-lg font-bold tracking-tight text-slate-900">Caja Cerrada</h2>
+          <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-slate-500">
+            Abre la caja registradora con el fondo inicial para habilitar cobros en mesas y delivery.
+          </p>
+
+          {montoRef != null && (
+            <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-slate-50 px-3.5 py-1 text-xs text-slate-600">
+              <span>Último cierre:</span>
+              <span className="font-bold tabular-nums text-slate-900">
+                {formatCurrency(montoRef, currencySymbol)}
+              </span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setShowApertura(true)}
+            className="mt-6 w-full rounded-xl bg-indigo-600 px-5 py-3 text-xs font-semibold text-white transition hover:bg-indigo-700 active:scale-[0.99] cursor-pointer"
+          >
+            Abrir Caja Registradora
+          </button>
+        </article>
+      </div>
     );
   }
 
@@ -74,17 +88,12 @@ export function CashierStatusCards({
             <button
               type="button"
               onClick={() => {
-                const next = !showCierreForm;
-                setShowCierreForm(next);
-                if (next && onRefresh) onRefresh();
+                setShowCierreForm(true);
+                if (onRefresh) onRefresh();
               }}
-              className={`rounded-xl px-4 py-2 text-xs font-semibold transition shadow-sm active:scale-95 cursor-pointer ${
-                showCierreForm
-                  ? "bg-slate-700 hover:bg-slate-800 text-white"
-                  : "bg-rose-600 hover:bg-rose-700 text-white"
-              }`}
+              className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white transition shadow-sm hover:bg-rose-700 active:scale-95 cursor-pointer"
             >
-              {showCierreForm ? "Ocultar arqueo" : "Cerrar turno de caja"}
+              Cerrar turno de caja
             </button>
           </div>
         </div>

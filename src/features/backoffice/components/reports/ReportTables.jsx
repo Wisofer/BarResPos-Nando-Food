@@ -1,5 +1,6 @@
 import React from "react";
 import { Boxes, Eye } from "lucide-react";
+import { ReportsTableSkeleton } from "../Skeletons.jsx";
 import { formatCurrency } from "../../utils/currency.js";
 import { formatDateTime } from "../../utils/reportDates.js";
 import { reporteFilaMontoCategoria, reporteFilaNombreCategoria } from "../../utils/reportUtils.js";
@@ -38,7 +39,7 @@ export function ReportTables({
   currencySymbol = "C$",
 }) {
   if (loading) {
-    return <p className="py-10 text-center text-sm text-slate-500">Cargando reporte…</p>;
+    return <ReportsTableSkeleton rows={5} />;
   }
 
   if (activeReport === "ventas") {

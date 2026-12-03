@@ -53,7 +53,7 @@ export function SettingsSecurityTab({
             type="button"
             onClick={() => void savePinCancelacion()}
             disabled={saving}
-            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 shadow-sm shadow-blue-500/10 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="shrink-0 rounded-lg bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-indigo-700 shadow-sm shadow-indigo-500/10 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             Guardar código
           </button>

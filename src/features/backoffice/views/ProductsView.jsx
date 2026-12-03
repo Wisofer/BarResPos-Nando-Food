@@ -1,4 +1,4 @@
-import { BackofficePageShell, BackofficeStatCardsListSkeleton } from "../components/Skeletons.jsx";
+import { BackofficePageShell, ProductsGridSkeleton } from "../components/Skeletons.jsx";
 import { GlobalMovementsModal, ProductHistoryModal } from "../components/inventory/InventoryHistoryModals.jsx";
 import { ProductFormModal } from "../components/inventory/ProductFormModal.jsx";
 import { ProductGrid } from "../components/inventory/ProductGrid.jsx";
@@ -13,7 +13,7 @@ export function ProductsView({ currencySymbol = "C$" }) {
   const inv = useProductsInventory();
 
   if (inv.loading) {
-    return <BackofficeStatCardsListSkeleton listRows={8} />;
+    return <ProductsGridSkeleton />;
   }
 
   if (inv.categoriesScreen) {

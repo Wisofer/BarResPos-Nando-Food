@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from "react";
-import { BackofficeListSkeletonLoading, BackofficePageShell } from "../components/Skeletons.jsx";
+import { History, Wallet } from "lucide-react";
+import { BackofficePageShell, CashierSkeleton } from "../components/Skeletons.jsx";
 import { useCashier } from "../hooks/useCashier.js";
 import { CashierPendingOrders } from "../components/cashier/CashierPendingOrders.jsx";
 import { CashierStatusCards } from "../components/cashier/CashierStatusCards.jsx";
@@ -12,6 +13,7 @@ import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 export function CashierView({ currencySymbol = "C$" }) {
   const snackbar = useSnackbar();
   const [exportingExcel, setExportingExcel] = useState(false);
+  const [activeTab, setActiveTab] = useState("turno");
   const {
     estado,
     preview,
@@ -24,9 +26,8 @@ export function CashierView({ currencySymbol = "C$" }) {
     error,
     processing,
     loading,
-    showApertura,
     setShowApertura,
-    showHistorial,
+    showApertura,
     setShowHistorial,
     showCierreForm,
     setShowCierreForm,
@@ -52,7 +53,7 @@ export function CashierView({ currencySymbol = "C$" }) {
     }
   }, [snackbar]);
 
-  if (loading) return <BackofficeListSkeletonLoading rows={5} maxWidth="4xl" />;
+  if (loading) return <CashierSkeleton />;
 
   const totalEfectivo =
     preview?.totales?.totalEfectivo ??
@@ -88,23 +89,104 @@ export function CashierView({ currencySymbol = "C$" }) {
       }
     : undefined;
 
+  const latestCierre = Array.isArray(historial) && historial.length > 0 ? historial[0] : null;
+
   return (
-    <BackofficePageShell maxWidth="4xl" className="space-y-5">
+    <BackofficePageShell maxWidth="7xl" className="space-y-5">
       {error && (
         <div className="animate-in fade-in slide-in-from-top-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
           {error}
         </div>
       )}
 
-      <CashierStatusCards
-        cajaAbierta={cajaAbierta}
-        showApertura={showApertura}
-        setShowApertura={setShowApertura}
-        showCierreForm={showCierreForm}
-        setShowCierreForm={setShowCierreForm}
-        onRefresh={() => void loadAll(historialPage)}
-        processing={processing}
-      />
+      {/* Barra superior de pestañas (mismo lenguaje que Reportes) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
+        <nav aria-label="Secciones de caja" className="-mb-px flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab("turno")}
+            className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+              activeTab === "turno"
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+            }`}
+          >
+            <Wallet className={`h-3.5 w-3.5 ${activeTab === "turno" ? "text-indigo-600" : "text-slate-400"}`} />
+            <span>Turno actual</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("historial")}
+            className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-semibold transition cursor-pointer ${
+              activeTab === "historial"
+                ? "border-indigo-600 text-indigo-600"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
+            }`}
+          >
+            <History className={`h-3.5 w-3.5 ${activeTab === "historial" ? "text-indigo-600" : "text-slate-400"}`} />
+            <span>Historial de cierres</span>
+            {historial.length > 0 && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                {historial.length}
+              </span>
+            )}
+          </button>
+        </nav>
+      </div>
+
+      {activeTab === "turno" ? (
+        !cajaAbierta ? (
+          <CashierStatusCards
+            cajaAbierta={cajaAbierta}
+            setShowApertura={setShowApertura}
+            setShowCierreForm={setShowCierreForm}
+            onRefresh={() => void loadAll(historialPage)}
+            processing={processing}
+            latestCierre={latestCierre}
+            currencySymbol={currencySymbol}
+          />
+        ) : (
+          <div className="space-y-5">
+            <CashierStatusCards
+              cajaAbierta={cajaAbierta}
+              montoInicial={montoInicial}
+              setMontoInicial={setMontoInicial}
+              handleAperturaCaja={handleAperturaCaja}
+              setShowCierreForm={setShowCierreForm}
+              onRefresh={() => void loadAll(historialPage)}
+              processing={processing}
+            />
+            <CashierPendingOrders items={ordenesPendientes} currencySymbol={currencySymbol} />
+            <CashierSummary
+              totalVentas={totalVentas}
+              totalOrdenes={totalOrdenes}
+              totalEfectivo={totalEfectivo}
+              totalTarjeta={totalTarjeta}
+              totalTransferencia={totalTransferencia}
+              montoEsperadoCalculado={montoEsperadoCalculado}
+              montoInicialActual={montoInicialActual}
+              currencySymbol={currencySymbol}
+              onVerCobrosTurno={handleVerCobrosTurno}
+              processing={processing}
+            />
+          </div>
+        )
+      ) : (
+        <CashierHistory
+          historial={historial}
+          historialPage={historialPage}
+          historialTotalPages={historialTotalPages}
+          loadAll={loadAll}
+          loadDetalleCierre={loadDetalleCierre}
+          cierreDetalle={cierreDetalle}
+          clearCierreDetalle={clearCierreDetalle}
+          processing={processing}
+          currencySymbol={currencySymbol}
+          onExportExcel={handleExportExcel}
+          exportingExcel={exportingExcel}
+        />
+      )}
 
       <CashierForms
         showApertura={showApertura}
@@ -113,46 +195,13 @@ export function CashierView({ currencySymbol = "C$" }) {
         setMontoInicial={setMontoInicial}
         handleAperturaCaja={handleAperturaCaja}
         showCierreForm={showCierreForm}
+        setShowCierreForm={setShowCierreForm}
         cierreForm={cierreForm}
         setCierreForm={setCierreForm}
         handleCerrarCaja={handleCerrarCaja}
         processing={processing}
         currencySymbol={currencySymbol}
         montoEsperadoEnCaja={montoEsperadoCalculado}
-      />
-
-      {cajaAbierta && (
-        <>
-          <CashierPendingOrders items={ordenesPendientes} currencySymbol={currencySymbol} />
-          <CashierSummary
-            totalVentas={totalVentas}
-            totalOrdenes={totalOrdenes}
-            totalEfectivo={totalEfectivo}
-            totalTarjeta={totalTarjeta}
-            totalTransferencia={totalTransferencia}
-            montoEsperadoCalculado={montoEsperadoCalculado}
-            montoInicialActual={montoInicialActual}
-            currencySymbol={currencySymbol}
-            onVerCobrosTurno={handleVerCobrosTurno}
-            processing={processing}
-          />
-        </>
-      )}
-
-      <CashierHistory
-        showHistorial={showHistorial}
-        setShowHistorial={setShowHistorial}
-        historial={historial}
-        historialPage={historialPage}
-        historialTotalPages={historialTotalPages}
-        loadAll={loadAll}
-        loadDetalleCierre={loadDetalleCierre}
-        cierreDetalle={cierreDetalle}
-        clearCierreDetalle={clearCierreDetalle}
-        processing={processing}
-        currencySymbol={currencySymbol}
-        onExportExcel={handleExportExcel}
-        exportingExcel={exportingExcel}
       />
     </BackofficePageShell>
   );
