@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   getSupportStatus: () => ipcRenderer.invoke('support:status'),
   exportSupportReport: () => ipcRenderer.invoke('support:export'),
   recordLoginResult: (result, durationMs) => ipcRenderer.send('support:login-result', result, durationMs),
+  reportError: (payload) => ipcRenderer.send('support:report-error', payload),
   sendMessage: (channel, data) => {
     const validChannels = ['toMain']
     if (validChannels.includes(channel)) {

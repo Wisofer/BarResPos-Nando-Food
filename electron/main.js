@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { spawn, exec, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
+import { createErrorReporter } from './errorReporter.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -14,6 +15,7 @@ const PUBLIC_PATH = app.isPackaged ? DIST_PATH : path.join(__dirname, '../public
 let win = null
 let backendProcess = null
 let backendState = 'pendiente'
+let isAppQuitting = false
 const supportEvents = []
 const loginResults = new Set(['correcto', 'rechazado', 'sin-conexion', 'tiempo-agotado', 'servidor', 'otro'])
 
@@ -80,6 +82,29 @@ function writeLog(message) {
     console.error('No se pudo escribir en el log:', e)
   }
 }
+
+const reportError = createErrorReporter({ app, logPath, writeLog })
+
+ipcMain.on('support:report-error', (event, payload) => {
+  if (!isSupportRequest(event) || !payload || typeof payload !== 'object') return
+  const source = String(payload.source || 'FRONTEND').slice(0, 60)
+  const message = String(payload.message || 'Error en interfaz').slice(0, 500)
+  const details = String(payload.details || '').slice(0, 1200)
+  writeLog(`[${source}]: ${message}`)
+  reportError({ source, message, details })
+})
+
+process.on('uncaughtException', (err) => {
+  writeLog(`[MAIN UNCAUGHT]: ${err?.stack || err?.message || err}`)
+  reportError({ source: 'ELECTRON MAIN', message: err?.message || String(err), details: err?.stack || '' })
+})
+
+process.on('unhandledRejection', (reason) => {
+  const msg = reason instanceof Error ? reason.message : String(reason)
+  const stack = reason instanceof Error ? reason.stack : ''
+  writeLog(`[MAIN REJECTION]: ${stack || msg}`)
+  reportError({ source: 'ELECTRON REJECTION', message: msg, details: stack })
+})
 
 /**
  * Preserva appsettings.json del cliente entre actualizaciones.
@@ -178,12 +203,19 @@ function startBackend() {
       backendState = 'error'
       recordSupportEvent('error-backend', { code: ['ENOENT', 'EACCES', 'EPERM'].includes(err.code) ? err.code : 'OTRO' })
       writeLog(`[BACKEND ERROR]: ${err.message}`)
+      reportError({ source: 'BACKEND ERROR', message: err.message, details: err.stack || '' })
     })
 
     backendProcess.on('exit', (code, signal) => {
       backendState = 'detenido'
       recordSupportEvent('salida-backend', { code, signal })
       writeLog(`[BACKEND EXIT]: El proceso del backend terminó con código ${code} y señal ${signal}`)
+      if (!isAppQuitting && code !== 0 && code !== null) {
+        reportError({
+          source: 'BACKEND EXIT',
+          message: `El backend se cerró inesperadamente (código ${code}, señal ${signal || 'ninguna'})`,
+        })
+      }
     })
   } catch (err) {
     backendState = 'error'
@@ -244,6 +276,16 @@ function createWindow() {
         win.webContents.setZoomFactor(0.9) // Restablecer al 90% por defecto
         event.preventDefault()
       }
+    }
+  })
+
+  win.webContents.on('render-process-gone', (_event, details) => {
+    writeLog(`[RENDERER GONE]: reason=${details?.reason} exitCode=${details?.exitCode}`)
+    if (!isAppQuitting) {
+      reportError({
+        source: 'RENDERER GONE',
+        message: `Ventana bloqueada o cerrada (${details?.reason || 'desconocido'})`,
+      })
     }
   })
 
@@ -340,7 +382,12 @@ app.on('window-all-closed', () => {
   }
 })
 
+app.on('before-quit', () => {
+  isAppQuitting = true
+})
+
 app.on('will-quit', () => {
+  isAppQuitting = true
   if (backendProcess) {
     console.log('Deteniendo backend local...')
     backendProcess.kill()

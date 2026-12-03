@@ -1,5 +1,6 @@
 import { getApiUrl } from "./config.js";
 import { getToken, getRefreshToken, setToken, setRefreshToken, clearToken } from "./token.js";
+import { reportClientError } from "../utils/telemetry.js";
 
 let onUnauthorized = () => {};
 let refreshInFlight = null;
@@ -137,7 +138,17 @@ async function request(path, options = {}, retryOnUnauthorized = true, withEnvel
         text;
     } catch { /* ignore parse errors */ }
     const fallback = res.status === 401 ? "No autorizado." : `Error HTTP ${res.status}`;
-    const err = new Error(typeof errMsg === "string" && errMsg.trim() ? errMsg.trim() : fallback);
+    const finalMsg = typeof errMsg === "string" && errMsg.trim() ? errMsg.trim() : fallback;
+    const isTelemetryCall = path.includes("/telemetry/");
+    const isCashierPath = /\/(caja|arqueo|cierre|turnos)/i.test(path);
+    if (!isTelemetryCall && (res.status >= 500 || (isCashierPath && res.status >= 400))) {
+      reportClientError({
+        source: isCashierPath ? `CAJA HTTP ${res.status}` : `API HTTP ${res.status}`,
+        message: `${options.method || "GET"} ${path}: ${finalMsg}`,
+        details: `URL: ${window.location.pathname || "/"} | Dispositivo: ${navigator.userAgent?.slice(0, 120) || ""}`,
+      });
+    }
+    const err = new Error(finalMsg);
     err.status = res.status;
     throw err;
   }

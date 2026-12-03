@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
+import { reportClientError } from "../utils/telemetry.js";
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -13,6 +14,11 @@ export class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("Uncaught error in React component tree:", error, errorInfo);
+    reportClientError({
+      source: "REACT CRASH",
+      message: error?.message || String(error),
+      details: errorInfo?.componentStack || error?.stack || "",
+    });
   }
 
   handleReload = () => {
