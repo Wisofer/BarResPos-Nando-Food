@@ -1,7 +1,7 @@
 {
   "name": "barrespos",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Sistema de Punto de Venta para Bar y Restaurante",
   "author": {
     "name": "William Borge",
@@ -17,7 +17,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:linux": "cross-env NODE_NO_WARNINGS=1 vite build && cross-env NODE_NO_WARNINGS=1 electron-builder --linux",
-    "build:windows": "dotnet build \"../BarRestPOS-Nando-Food-Backend\" -c Release && cross-env NODE_NO_WARNINGS=1 vite build && (robocopy dist \"../BarRestPOS-Nando-Food-Backend/bin/Release/net9.0/wwwroot\" /MIR /NFL /NDL /NJH /NJS /NP /NS >nul 2>&1 || ver>nul) && cross-env NODE_NO_WARNINGS=1 electron-builder --windows",
+    "build:windows": "dotnet build \"../BarResPos-Nando-Food-Backend\" -c Release && cross-env NODE_NO_WARNINGS=1 vite build && (robocopy dist \"../BarResPos-Nando-Food-Backend/bin/Release/net9.0/wwwroot\" /MIR /NFL /NDL /NJH /NJS /NP /NS >nul 2>&1 || ver>nul) && cross-env NODE_NO_WARNINGS=1 electron-builder --windows",
     "lint": "eslint .",
     "preview": "vite preview",
     "doctor": "npx react-doctor@latest"
@@ -75,7 +75,7 @@
     ],
     "extraResources": [
       {
-        "from": "../BarRestPOS-Nando-Food-Backend/bin/Release/net9.0",
+        "from": "../BarResPos-Nando-Food-Backend/bin/Release/net9.0",
         "to": "backend",
         "filter": [
           "**/*",

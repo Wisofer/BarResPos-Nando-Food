@@ -67,6 +67,12 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   const customerRef = useRef(customer);
   const mountedRef = useRef(true);
   const deliverySyncChainRef = useRef(Promise.resolve());
+  const deliverySyncInFlightRef = useRef(false);
+  const autoSyncTimerRef = useRef(null);
+  const autoSyncDirtyRef = useRef(false);
+  const openBuilderRef = useRef(false);
+  const showDetailRef = useRef(false);
+  const detailOrderIdRef = useRef(null);
   const saleProcessingGuardRef = useRef(false);
   const pendingPaymentRef = useRef(null);
   const [deliveryCodigo, setDeliveryCodigo] = useState("");
@@ -124,6 +130,10 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (autoSyncTimerRef.current) {
+        clearTimeout(autoSyncTimerRef.current);
+        autoSyncTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -148,6 +158,15 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   useEffect(() => {
     customerRef.current = customer;
   }, [customer]);
+
+  useEffect(() => {
+    openBuilderRef.current = openBuilder;
+  }, [openBuilder]);
+
+  useEffect(() => {
+    showDetailRef.current = showDetail;
+    detailOrderIdRef.current = detailOrder?.id ?? detailOrder?.Id ?? null;
+  }, [showDetail, detailOrder]);
 
   const loadDeliveryList = useCallback(
     async ({ silent = false } = {}) => {
@@ -185,8 +204,41 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   });
 
   const { connected: realtimeConnected } = usePosRealtime(["delivery", "caja"], () => {
-    if (!openBuilder) void loadDeliveryList({ silent: true });
     void syncCajaEstado();
+    if (!openBuilderRef.current) {
+      void loadDeliveryList({ silent: true });
+    } else if (
+      deliveryPedidoIdRef.current &&
+      !autoSyncDirtyRef.current &&
+      !deliverySyncInFlightRef.current &&
+      !saleProcessingGuardRef.current
+    ) {
+      const pid = deliveryPedidoIdRef.current;
+      void backofficeApi
+        .getDeliveryPedido(pid)
+        .then((fresh) => {
+          if (!mountedRef.current || !openBuilderRef.current || deliveryPedidoIdRef.current !== pid) return;
+          if (autoSyncDirtyRef.current || deliverySyncInFlightRef.current || saleProcessingGuardRef.current) return;
+          const prevEstado = pedidoEstadoRef.current;
+          const nextEstado = String(fresh?.estado ?? fresh?.Estado ?? "");
+          applyPedidoDetail(fresh);
+          if (prevEstado !== nextEstado && (nextEstado === "Pagado" || nextEstado === "Cancelado")) {
+            snackbar.info(`Este pedido fue marcado como ${nextEstado} desde otro dispositivo.`);
+          }
+        })
+        .catch(() => {});
+    }
+    if (showDetailRef.current && detailOrderIdRef.current) {
+      const did = detailOrderIdRef.current;
+      void backofficeApi
+        .getPedido(did)
+        .then((fresh) => {
+          if (mountedRef.current && showDetailRef.current && detailOrderIdRef.current === did) {
+            setDetailOrder(fresh);
+          }
+        })
+        .catch(() => {});
+    }
   });
 
   useEffect(() => {
@@ -209,6 +261,11 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   }, [openBuilder, loadDeliveryList, realtimeConnected]);
 
   const closeDeliveryBuilderToList = useCallback(() => {
+    if (autoSyncTimerRef.current) {
+      clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+    autoSyncDirtyRef.current = false;
     requestImmediateRefetch();
     setOpenBuilder(false);
     setDeliveryInlineOpcionesProduct(null);
@@ -317,18 +374,24 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     }
   };
 
-  const persistDelivery = async ({ manageBusy = true } = {}) => {
+  const persistDelivery = async ({ manageBusy = true, silent = false } = {}) => {
+    if (autoSyncTimerRef.current) {
+      clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+    autoSyncDirtyRef.current = false;
     if (pedidoEstadoRef.current === "Pagado" || pedidoEstadoRef.current === "Cancelado") return null;
     if (cartRef.current.length === 0 && cart.length === 0) {
-      snackbar.info("Agrega productos para el pedido delivery.");
+      if (!silent) snackbar.info("Agrega productos para el pedido delivery.");
       return null;
     }
     if (!cajaAbierta) {
-      snackbar.error("Caja cerrada. No se puede guardar el pedido.");
+      if (!silent) snackbar.error("Caja cerrada. No se puede guardar el pedido.");
       return null;
     }
     await deliverySyncChainRef.current.catch(() => {});
     if (!mountedRef.current) return null;
+    deliverySyncInFlightRef.current = true;
     if (manageBusy) {
       setDeliveryBusyMessage("Guardando pedido…");
       setActionBusy(true);
@@ -337,6 +400,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     return (deliverySyncChainRef.current = deliverySyncChainRef.current
       .then(async () => {
         const currentCart = cartRef.current;
+        if (currentCart.length === 0) return deliveryPedidoIdRef.current;
         const currentCustomer = customerRef.current;
         const body = buildDeliveryPedidoBody(currentCustomer, currentCart);
         const currentId = deliveryPedidoIdRef.current;
@@ -350,13 +414,13 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
           setDeliveryPedidoId(id);
           setDeliveryCodigo(codigo || `#${id}`);
           setPedidoEstado(String(data?.estado ?? data?.Estado ?? "Guardado"));
-          await loadDeliveryList();
+          await loadDeliveryList({ silent: true });
           if (!mountedRef.current) return null;
           if (currentCustomer && (currentCustomer.nombre || currentCustomer.telefono)) {
             const saved = saveCachedClient(currentCustomer, true);
             if (saved) setCustomer(saved);
           }
-          snackbar.success("Pedido guardado.");
+          if (!silent) snackbar.success("Pedido guardado.");
           return id;
         }
         await backofficeApi.updateDeliveryPedido(currentId, body);
@@ -364,12 +428,12 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
         const fresh = await backofficeApi.getDeliveryPedido(currentId);
         if (!mountedRef.current) return null;
         setPedidoEstado(String(fresh?.estado ?? fresh?.Estado ?? ""));
-        await loadDeliveryList();
+        await loadDeliveryList({ silent: true });
         if (currentCustomer && (currentCustomer.nombre || currentCustomer.telefono)) {
           const saved = saveCachedClient(currentCustomer);
           if (saved) setCustomer(saved);
         }
-        snackbar.success("Pedido actualizado.");
+        if (!silent) snackbar.success("Pedido actualizado.");
         return currentId;
       })
       .catch((e) => {
@@ -377,8 +441,25 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
         return null;
       })
       .finally(() => {
+        deliverySyncInFlightRef.current = false;
         if (manageBusy) clearBusyUi(setActionBusy, setDeliveryBusyMessage);
       }));
+  };
+
+  const scheduleDeliveryAutoSync = () => {
+    if (!openBuilderRef.current) return;
+    if (pedidoEstadoRef.current === "Pagado" || pedidoEstadoRef.current === "Cancelado") return;
+    autoSyncDirtyRef.current = true;
+    if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
+    autoSyncTimerRef.current = setTimeout(() => {
+      autoSyncTimerRef.current = null;
+      if (!mountedRef.current || !openBuilderRef.current) return;
+      if (cartRef.current.length === 0) {
+        autoSyncDirtyRef.current = false;
+        return;
+      }
+      void persistDelivery({ manageBusy: false, silent: true });
+    }, 350);
   };
 
   const addCartLine = (product, opcionesSeleccionadas = []) => {
@@ -422,6 +503,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
           ];
     cartRef.current = next;
     setCart(next);
+    scheduleDeliveryAutoSync();
   };
 
   const addToCart = (product) => {
@@ -448,7 +530,15 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     addCartLine(product, [{ grupoId: Number(grupoId), opcionId: oid }]);
   };
 
-  const executeRemoveCartLine = (lineId) => {
+  const executeRemoveCartLine = async (lineId) => {
+    if (autoSyncTimerRef.current) {
+      clearTimeout(autoSyncTimerRef.current);
+      autoSyncTimerRef.current = null;
+    }
+    autoSyncDirtyRef.current = false;
+    await deliverySyncChainRef.current.catch(() => {});
+    if (!mountedRef.current) return;
+
     const prev = cartRef.current;
     const next = prev.filter((x) => x.lineId !== lineId);
     if (next.length === prev.length) return;
@@ -570,6 +660,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
         else next.push({ ...item, lineId: genPosLineId(), qty: delta, estado: "Pendiente" });
         cartRef.current = next;
         setCart(next);
+        scheduleDeliveryAutoSync();
         return;
       }
       snackbar.error("No se puede restar un producto enviado. Anúlelo con la X si es necesario.");
@@ -584,6 +675,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     const next = prev.map((x) => (x.lineId === lineId ? { ...x, qty: newQty } : x));
     cartRef.current = next;
     setCart(next);
+    scheduleDeliveryAutoSync();
   };
 
   const changeLineNota = (lineId, val) => {
@@ -849,16 +941,21 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
   };
 
   const handleSelectCachedClient = (c) => {
-    setCustomer({
+    const nextCustomer = {
       id: c.id,
       nombre: c.nombre || "",
       telefono: c.telefono || "",
       direccion: c.direccion || "",
       observaciones: c.observaciones || "",
-    });
+    };
+    customerRef.current = nextCustomer;
+    setCustomer(nextCustomer);
     setClientSearchQuery("");
     setCustomerModalOpen(false);
     snackbar.success(`Cliente "${c.nombre}" seleccionado.`);
+    if (deliveryPedidoIdRef.current || cartRef.current.length > 0) {
+      scheduleDeliveryAutoSync();
+    }
   };
 
   const handleSaveCustomerModal = () => {
@@ -867,6 +964,7 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
       const saved = saveCachedClient(customer);
       if (saved) {
         savedClient = saved;
+        customerRef.current = saved;
         setCustomer(saved);
       }
     }
@@ -874,6 +972,9 @@ export function useDeliveryView({ currencySymbol = "C$", exchangeRate }) {
     if (savedClient) snackbar.success("Datos de cliente guardados.");
     else if (!customer.nombre && !customer.telefono) snackbar.info("Completá nombre o teléfono para guardar el cliente.");
     else snackbar.info("El cliente ya existía en caché.");
+    if (deliveryPedidoIdRef.current || cartRef.current.length > 0) {
+      scheduleDeliveryAutoSync();
+    }
   };
 
   return {

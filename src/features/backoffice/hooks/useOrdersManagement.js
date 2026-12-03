@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { backofficeApi } from "../services/backofficeApi.js";
+import { usePosRealtime } from "./usePosRealtime.js";
 import { PAGINATION } from "../constants/pagination.js";
 import { useSnackbar } from "../../../contexts/SnackbarContext.jsx";
 import { useAuth } from "../../../contexts/AuthContext.jsx";
@@ -35,6 +36,7 @@ export function useOrdersManagement(currencySymbol) {
   });
   const [page, setPage] = useState(1);
   const [dataNonce, setDataNonce] = useState(0);
+  const silentRefreshRef = useRef(false);
   /** Tras el primer load exitoso, el listado no se sustituye por skeleton en cada recarga. */
   const [listHasLoadedOnce, setListHasLoadedOnce] = useState(false);
   const [pageInfo, setPageInfo] = useState({ totalPages: 1, totalItems: 0 });
@@ -52,8 +54,10 @@ export function useOrdersManagement(currencySymbol) {
 
   useEffect(() => {
     let cancelled = false;
+    const silent = silentRefreshRef.current;
+    silentRefreshRef.current = false;
     (async () => {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError("");
       try {
         const filterParams = {
@@ -79,12 +83,12 @@ export function useOrdersManagement(currencySymbol) {
           totalItems: Math.max(0, apiTotalItems - Math.max(0, hiddenCount)),
         });
       } catch (err) {
-        if (!cancelled) {
+        if (!cancelled && !silent) {
           setError(err.message || "No se pudo cargar la vista de pedidos.");
         }
       } finally {
         if (!cancelled) {
-          setLoading(false);
+          if (!silent) setLoading(false);
           setListHasLoadedOnce(true);
         }
       }
@@ -94,9 +98,33 @@ export function useOrdersManagement(currencySymbol) {
     };
   }, [page, filters.desde, filters.estado, filters.hasta, filters.tipo, currencySymbol, dataNonce, showEmptyDrafts]);
 
-  const refreshList = useCallback(() => {
+  const refreshList = useCallback((silent = false) => {
+    silentRefreshRef.current = Boolean(silent);
     setDataNonce((n) => n + 1);
   }, []);
+
+  const { connected: realtimeConnected } = usePosRealtime(["mesas", "delivery", "cocina", "caja"], () => {
+    if (!showDetail) refreshList(true);
+  });
+
+  useEffect(() => {
+    if (showDetail) return;
+    const refreshIfVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      refreshList(true);
+    };
+    const timer = setInterval(refreshIfVisible, realtimeConnected ? 30000 : 5000);
+    const onFocusOrVisible = () => {
+      if (typeof document === "undefined" || document.visibilityState === "visible") refreshIfVisible();
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+    };
+  }, [showDetail, realtimeConnected, refreshList]);
 
 
   const filteredOrders = useMemo(() => {

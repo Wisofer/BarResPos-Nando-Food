@@ -119,7 +119,7 @@ function ensureAppSettingsPersisted() {
 
     const backendDir = app.isPackaged
       ? path.join(process.resourcesPath, 'backend')
-      : path.join(__dirname, '../../BarRestPOS-Nando-Food-Backend/bin/Debug/net9.0')
+      : path.join(__dirname, '../../BarResPos-Nando-Food-Backend/bin/Debug/net9.0')
     const bundledSettings = path.join(backendDir, 'appsettings.json')
 
     if (!fs.existsSync(persistedSettings)) {
@@ -162,7 +162,7 @@ function startBackend() {
     backendPath = path.join(process.resourcesPath, 'backend', backendBinName)
   } else {
     // En desarrollo, apunta a la carpeta del proyecto backend hermano
-    backendPath = path.join(__dirname, '../../BarRestPOS-Nando-Food-Backend/bin/Debug/net9.0', backendBinName)
+    backendPath = path.join(__dirname, '../../BarResPos-Nando-Food-Backend/bin/Debug/net9.0', backendBinName)
   }
 
   writeLog('=== INICIANDO BACKEND LOCAL ===')
