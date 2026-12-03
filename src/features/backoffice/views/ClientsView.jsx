@@ -146,10 +146,7 @@ export function ClientsView() {
     <>
       <div className="space-y-5 rounded-2xl border border-slate-200/60 bg-white/80 backdrop-blur-sm p-5 shadow-lg shadow-slate-200/40">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-xl font-semibold tracking-tight text-slate-900">Clientes Delivery</h2>
-            <p className="text-sm text-slate-500">Catálogo de clientes registrados para envíos a domicilio</p>
-          </div>
+          <p className="text-sm text-slate-500">Catálogo de clientes registrados para envíos a domicilio</p>
           <button
             onClick={openCreate}
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-all duration-200 hover:from-indigo-600 hover:to-indigo-700 hover:shadow-indigo-500/40"

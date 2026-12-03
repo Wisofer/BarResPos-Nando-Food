@@ -12,12 +12,12 @@ export function TablesMesaCard({
   onOpenEdit,
   onRequestDelete,
 }) {
-  const { shell, onDark } = mesaCardShellClass(table);
+  const { shell, onDark, estado } = mesaCardShellClass(table);
 
   return (
     <article
-      className={`relative group rounded-xl border-2 p-3 shadow-sm transition ${
-        cajaAbierta ? "hover:-translate-y-0.5 hover:shadow" : "opacity-95"
+      className={`relative group rounded-xl border p-2.5 shadow-sm transition ${
+        cajaAbierta ? "hover:-translate-y-0.5 hover:shadow-md" : "opacity-95"
       } ${shell}`}
     >
       {!cajaAbierta && <div className="absolute inset-0 z-10 rounded-xl bg-slate-900/20" />}
@@ -101,17 +101,29 @@ export function TablesMesaCard({
         </>
       )}
 
-      <div className="mb-2 flex items-start justify-between gap-2">
-        <p className={`text-xs font-bold uppercase ${onDark ? "text-white" : "text-slate-800"}`}>{table.displayId}</p>
-        {table.hasActiveOrder && table.activeOrdersCount > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-400 px-1.5 text-[10px] font-bold text-white">
-            {table.activeOrdersCount}
+      <div className="mb-1.5 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className={`text-xs font-bold uppercase ${onDark ? "text-white" : "text-slate-800"}`}>{table.displayId}</p>
+          {table.capacity > 0 && (
+            <p className={`text-[10px] font-medium ${onDark ? "text-white/80" : "text-slate-400"}`}>
+              {table.capacity} pers.
+            </p>
+          )}
+        </div>
+        {estado === "Ocupada" ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+            {table.activeOrdersCount > 0 ? `${table.activeOrdersCount} ord.` : "Ocupada"}
           </span>
-        )}
+        ) : estado === "Reservada" ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-violet-100 px-2 py-0.5 text-[10px] font-bold text-violet-700">
+            Reservada
+          </span>
+        ) : null}
       </div>
 
       <button type="button" onClick={() => onOpenPos(table)} className="w-full" disabled={!cajaAbierta}>
-        <img src={tableIllustration} alt={`Mesa ${table.displayId}`} className="mx-auto h-28 w-full object-contain" />
+        <img src={tableIllustration} alt={`Mesa ${table.displayId}`} className="mx-auto h-20 w-full object-contain" />
       </button>
 
       {!cajaAbierta && (

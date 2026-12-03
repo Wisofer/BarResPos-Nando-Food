@@ -15,16 +15,25 @@ export function mesaEsOcupadaVisual(table) {
   return Boolean(table?.hasActiveOrder);
 }
 
-/** Morado sólido reservada (misma idea que rojo ocupada); blanco libre. */
+/** Tarjeta en listado: tintado suave con acento superior por estado. */
 export function mesaCardShellClass(table) {
   if (mesaEsOcupadaVisual(table)) {
-    return { shell: "border-red-600 bg-red-600 text-white", onDark: true };
+    return {
+      shell: "border-rose-300 border-t-4 border-t-rose-500 bg-rose-50/80 text-slate-900 shadow-sm",
+      onDark: false,
+      estado: "Ocupada",
+    };
   }
   if (mesaEsReservada(table)) {
     return {
-      shell: "border-2 border-violet-800 bg-violet-600 text-white shadow-md",
-      onDark: true,
+      shell: "border-violet-300 border-t-4 border-t-violet-500 bg-violet-50/80 text-slate-900 shadow-sm",
+      onDark: false,
+      estado: "Reservada",
     };
   }
-  return { shell: "border-slate-200 bg-white text-slate-900", onDark: false };
+  return {
+    shell: "border-slate-200 bg-white text-slate-900 hover:border-indigo-200",
+    onDark: false,
+    estado: "Libre",
+  };
 }

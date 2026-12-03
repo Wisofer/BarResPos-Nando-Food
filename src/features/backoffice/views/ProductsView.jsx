@@ -34,10 +34,6 @@ export function ProductsView({ currencySymbol = "C$" }) {
         </div>
       )}
 
-      <h1 className="text-xl font-extrabold tracking-tight text-slate-800 sm:text-2xl">
-        Inventario de productos
-      </h1>
-
       <ProductsToolbar
         search={inv.search}
         setSearch={inv.setSearch}

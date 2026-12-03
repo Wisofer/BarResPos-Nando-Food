@@ -20,6 +20,7 @@ const HIDDEN_PARAM_KEYS = new Set([
   "tickets:rucrestaurante",
   "restaurante:habilitarpantallacocina",
   "pos:sonidosnotificacion",
+  "mesas:planodistribucion",
 ]);
 
 function readConfigVal(list, key, fallback = "") {

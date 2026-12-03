@@ -108,46 +108,36 @@ export function LocationsView({ openView }) {
 
 
   return (
-    <div className="flex flex-col gap-4 sm:gap-6 min-h-0 min-w-0 flex-1">
-      {/* Apple-style Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/85 shadow-sm">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => openView("tables")}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-250 bg-white text-slate-700 hover:bg-slate-50 hover:text-indigo-600 transition active:scale-95 shadow-sm"
-            title="Volver a mesas"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </button>
-          <div>
-            <h2 className="text-sm font-bold text-slate-800 tracking-wide uppercase">Ubicaciones de Mesas</h2>
-            <p className="text-xs text-slate-500">Configura y gestiona las distintas zonas de tu establecimiento.</p>
+    <div className="min-w-0 space-y-4">
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm space-y-5">
+        {/* Compact Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => openView("tables")}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-indigo-600 active:scale-95"
+              title="Volver a mesas"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Mesas</span>
+            </button>
+            <p className="text-sm text-slate-500">
+              Configura y gestiona las zonas operativas de tu establecimiento.
+            </p>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => {
               setLocationForm({ id: null, nombre: "", descripcion: "", activo: true });
               setIsFormOpen(true);
             }}
-            className="inline-flex h-9 items-center gap-1.5 px-3 py-2 rounded-lg bg-indigo-600 border border-indigo-700 text-white text-xs font-bold transition shadow-sm active:scale-95 hover:bg-indigo-700"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Nueva Ubicación</span>
           </button>
-        </div>
-      </div>
-
-      {/* Main Grid View - Full Width */}
-      <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col gap-4 min-h-[300px] flex-1">
-        <div>
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">Zonas Registradas</h3>
-          <p className="text-[11px] text-slate-500 mt-0.5">
-            Listado completo de áreas operacionales para la asignación de mesas.
-          </p>
         </div>
 
         {loading ? (
@@ -158,13 +148,13 @@ export function LocationsView({ openView }) {
         ) : (
           <>
             {locations.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-16 text-slate-400 gap-1.5 border border-dashed border-slate-200 rounded-xl">
+              <div className="flex flex-col items-center justify-center py-14 text-slate-400 gap-1.5 border border-dashed border-slate-200 rounded-xl">
                 <MapPin className="h-8 w-8 text-slate-300" />
-                <p className="text-sm font-bold text-slate-555">No hay ubicaciones registradas</p>
+                <p className="text-sm font-bold text-slate-600">No hay ubicaciones registradas</p>
                 <p className="text-xs text-slate-400">Haz clic en el botón superior para crear una zona.</p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 overflow-y-auto max-h-[75vh] pr-1">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {locations
                   .filter((l) => l.activo !== false)
                   .map((l) => {
@@ -173,53 +163,47 @@ export function LocationsView({ openView }) {
                     return (
                       <article
                         key={l.id}
-                        className="group relative flex flex-col justify-between rounded-2xl border border-slate-100 bg-white p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-all duration-300 hover:shadow-[0_8px_24px_rgba(0,0,0,0.08)] hover:border-slate-200"
+                        className="group flex flex-col justify-between rounded-xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:shadow-md"
                       >
-                        <div className="space-y-4">
-                          {/* Title and Top Actions */}
+                        <div className="space-y-3">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="space-y-1">
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold text-indigo-650 uppercase tracking-wide">
-                                {zoneTables.length} {zoneTables.length === 1 ? "mesa" : "mesas"}
-                              </span>
-                              <h4 className="text-sm font-bold text-slate-800 tracking-tight uppercase">
-                                {l.nombre || `Zona ${l.id}`}
-                              </h4>
-                            </div>
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                                zoneTables.length > 0
+                                  ? "bg-indigo-50 text-indigo-700"
+                                  : "bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {zoneTables.length} {zoneTables.length === 1 ? "mesa" : "mesas"}
+                            </span>
 
-                            {/* Apple/Google-like clean actions toolbar */}
-                            <div className="flex gap-0.5 bg-slate-50 p-0.5 rounded-lg border border-slate-100">
+                            <div className="flex gap-1">
                               <button
                                 type="button"
                                 onClick={() => editLocation(l.id)}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-500 hover:bg-white hover:text-indigo-650 hover:shadow-sm transition active:scale-95 cursor-pointer"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition hover:bg-slate-50 hover:text-indigo-600 active:scale-95 cursor-pointer"
                                 title="Editar"
                               >
-                                <Pencil className="h-3 w-3" />
+                                <Pencil className="h-3.5 w-3.5" />
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteLocation({ open: true, id: l.id, name: l.nombre || `Ubicación ${l.id}` })}
-                                className="inline-flex h-6 w-6 items-center justify-center rounded-md text-slate-400 hover:bg-white hover:text-rose-650 hover:shadow-sm transition active:scale-95 cursor-pointer"
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-rose-200/80 text-rose-500 transition hover:bg-rose-50 hover:text-rose-600 active:scale-95 cursor-pointer"
                                 title="Eliminar"
                               >
-                                <Trash2 className="h-3 w-3" />
+                                <Trash2 className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           </div>
 
-                          {/* Description */}
-                          <p className="text-xs text-slate-500 leading-relaxed line-clamp-3 min-h-[48px]">
-                            {l.descripcion || "Sin descripción de la zona."}
-                          </p>
-                        </div>
-
-                        {/* Card Footer: Simple status/indicator */}
-                        <div className="flex items-center justify-between border-t border-slate-100 pt-3 mt-4">
-                          <span className="text-[9px] text-slate-400 font-bold tracking-wider uppercase">Área Operativa</span>
-                          <div className="flex items-center gap-1.5">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shadow shadow-emerald-500/20" />
-                            <span className="text-[9px] font-bold text-slate-650 uppercase">Activa</span>
+                          <div>
+                            <h4 className="text-sm font-bold text-slate-800 tracking-tight uppercase">
+                              {l.nombre || `Zona ${l.id}`}
+                            </h4>
+                            <p className={`mt-1 text-xs leading-relaxed line-clamp-2 ${l.descripcion ? "text-slate-500" : "italic text-slate-400"}`}>
+                              {l.descripcion || "Sin descripción"}
+                            </p>
                           </div>
                         </div>
                       </article>

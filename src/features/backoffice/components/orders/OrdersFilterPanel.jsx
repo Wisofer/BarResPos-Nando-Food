@@ -1,4 +1,4 @@
-import { Search, CalendarDays } from "lucide-react";
+import { Search, CalendarDays, X } from "lucide-react";
 import { cn } from "../../../../utils/cn.js";
 import { ORDERS_QUICK_STATES, ORDERS_TIPO_FILTERS } from "../../constants/ordersView.js";
 
@@ -46,10 +46,22 @@ export function OrdersFilterPanel({
     label: s || "Todos",
   }));
 
+  const hasActiveFilters = Boolean(
+    filters.estado || filters.tipo || filters.desde || filters.hasta || searchTerm || showEmptyDrafts
+  );
+
+  const clearAllFilters = () => {
+    setSearchTerm("");
+    applyQuickStatus("");
+    applyTipoFilter("");
+    setFilters((prev) => ({ ...prev, desde: "", hasta: "" }));
+    setShowEmptyDrafts(false);
+  };
+
   return (
-    <div className="space-y-4">
-      {/* Filtros de segmento */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-3">
+    <div className="space-y-3">
+      {/* Filtros de segmento + Toggle borradores en la misma fila */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2.5">
         <SegmentedGroup
           label="Estado"
           options={quickStateOptions}
@@ -63,6 +75,32 @@ export function OrdersFilterPanel({
           activeValue={filters.tipo}
           onChange={applyTipoFilter}
         />
+
+        <div className="flex items-center gap-3 sm:ml-auto">
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearAllFilters}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 transition hover:bg-indigo-50"
+            >
+              <X className="h-3.5 w-3.5" />
+              Limpiar filtros
+            </button>
+          )}
+          <label className="inline-flex cursor-pointer items-center gap-2">
+            <div className="relative">
+              <input
+                type="checkbox"
+                checked={showEmptyDrafts}
+                onChange={(e) => setShowEmptyDrafts(Boolean(e.target.checked))}
+                className="peer sr-only"
+              />
+              <div className="h-5 w-9 rounded-full bg-slate-200 transition-colors peer-checked:bg-indigo-500" />
+              <div className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
+            </div>
+            <span className="whitespace-nowrap text-xs font-medium text-slate-600">Borradores/vacíos</span>
+          </label>
+        </div>
       </div>
 
       {/* Búsqueda y fechas */}
@@ -76,40 +114,29 @@ export function OrdersFilterPanel({
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-400 transition focus:bg-white focus:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-200/60"
           />
         </div>
-        <div className="relative">
-          <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 transition focus-within:bg-white focus-within:border-slate-300 focus-within:ring-2 focus-within:ring-slate-200/60">
+          <CalendarDays className="mr-1.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <span className="mr-1.5 shrink-0 text-[11px] font-semibold text-slate-400">Desde</span>
           <input
             type="date"
+            aria-label="Fecha desde"
             value={filters.desde}
             onChange={(e) => setFilters((prev) => ({ ...prev, desde: e.target.value }))}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 transition focus:bg-white focus:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-200/60"
+            className="w-full bg-transparent text-sm text-slate-700 focus:outline-none"
           />
         </div>
-        <div className="relative">
-          <CalendarDays className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+        <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 transition focus-within:bg-white focus-within:border-slate-300 focus-within:ring-2 focus-within:ring-slate-200/60">
+          <CalendarDays className="mr-1.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+          <span className="mr-1.5 shrink-0 text-[11px] font-semibold text-slate-400">Hasta</span>
           <input
             type="date"
+            aria-label="Fecha hasta"
             value={filters.hasta}
             onChange={(e) => setFilters((prev) => ({ ...prev, hasta: e.target.value }))}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-700 transition focus:bg-white focus:border-slate-300 focus:outline-none focus:ring-2 focus:ring-slate-200/60"
+            className="w-full bg-transparent text-sm text-slate-700 focus:outline-none"
           />
         </div>
       </div>
-
-      {/* Toggle borradores */}
-      <label className="inline-flex cursor-pointer items-center gap-2.5">
-        <div className="relative">
-          <input
-            type="checkbox"
-            checked={showEmptyDrafts}
-            onChange={(e) => setShowEmptyDrafts(Boolean(e.target.checked))}
-            className="peer sr-only"
-          />
-          <div className="h-5 w-9 rounded-full bg-slate-200 transition-colors peer-checked:bg-indigo-500" />
-          <div className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-4" />
-        </div>
-        <span className="text-xs font-medium text-slate-600">Mostrar borradores/vacíos</span>
-      </label>
     </div>
   );
 }

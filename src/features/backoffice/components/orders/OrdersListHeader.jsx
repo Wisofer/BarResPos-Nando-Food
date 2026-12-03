@@ -2,14 +2,11 @@ import { Download } from "lucide-react";
 
 export function OrdersListHeader({ onExport, exporting }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-      <div className="min-w-0">
-        <h1 className="text-[22px] font-bold leading-tight tracking-tight text-slate-900">Pedidos</h1>
-        <p className="mt-0.5 text-sm text-slate-400">
-          Listado completo · usá filtros y la tabla para el detalle
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 pt-0.5">
+    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <p className="text-sm text-slate-500">
+        Filtra por estado, origen o rango de fechas y consulta el detalle de cada pedido.
+      </p>
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={onExport}

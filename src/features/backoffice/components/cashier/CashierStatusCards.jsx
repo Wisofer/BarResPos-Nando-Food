@@ -1,5 +1,5 @@
 import React from "react";
-import { RefreshCw } from "lucide-react";
+import { Lock, RefreshCw, Unlock } from "lucide-react";
 
 export function CashierStatusCards({
   cajaAbierta,
@@ -12,27 +12,22 @@ export function CashierStatusCards({
 }) {
   if (!cajaAbierta && !showApertura) {
     return (
-      <article className="rounded-[28px] border border-slate-200/80 bg-white p-10 text-center shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 left-0 right-0 h-[4px] bg-gradient-to-r from-amber-400 via-rose-400 to-indigo-500" />
-        <div className="mx-auto mb-5 inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3.5 py-1 text-xs font-bold text-slate-500 uppercase tracking-wider">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-          </span>
-          Estado del Sistema
+      <article className="rounded-2xl border border-slate-200/80 bg-white p-10 text-center shadow-sm relative overflow-hidden">
+        <div className="mx-auto mb-4 inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+          Turno cerrado
         </div>
-        <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-3xl bg-slate-50 border border-slate-200 text-3xl shadow-inner relative">
-          <span className="absolute inset-0 rounded-3xl bg-indigo-500/5 blur-xl animate-pulse" />
-          <span className="relative select-none">🔒</span>
+        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <Lock className="h-8 w-8" strokeWidth={1.6} />
         </div>
-        <h2 className="text-2xl font-extrabold text-slate-800 tracking-tight">Caja Cerrada</h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm font-medium leading-relaxed text-slate-500">
-          La caja registradora se encuentra actualmente cerrada. Abre caja para iniciar la jornada operativa de cobros y facturación.
+        <h2 className="text-xl font-bold text-slate-900 tracking-tight">Caja Cerrada</h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500">
+          Abre la caja registradora con el fondo inicial para comenzar a cobrar pedidos.
         </p>
         <button
           type="button"
           onClick={() => setShowApertura(true)}
-          className="mt-6 inline-flex items-center justify-center rounded-xl bg-slate-900 hover:bg-slate-800 px-6 py-3 text-sm font-bold text-white shadow-sm shadow-slate-950/20 active:scale-95 transition cursor-pointer"
+          className="mt-6 inline-flex items-center justify-center rounded-xl bg-indigo-600 hover:bg-indigo-700 px-6 py-2.5 text-sm font-semibold text-white shadow-sm active:scale-95 transition cursor-pointer"
         >
           Abrir Caja Registradora
         </button>
@@ -42,22 +37,25 @@ export function CashierStatusCards({
 
   if (cajaAbierta) {
     return (
-      <article className="rounded-2xl border border-emerald-100 bg-emerald-50/60 px-5 py-4 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 bottom-0 left-0 w-[4px] bg-emerald-500" />
+      <article className="rounded-2xl border border-slate-200/80 bg-white px-5 py-4 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white text-lg shadow-sm">
-              🔓
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <Unlock className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-extrabold text-emerald-950 tracking-tight flex items-center gap-1.5">
-                Caja Abierta y Activa
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900 tracking-tight">
+                  Turno de caja abierto
+                </h2>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Activo
                 </span>
-              </h2>
-              <p className="text-xs font-semibold text-emerald-800/80 mt-0.5">Operando correctamente para la jornada del día.</p>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Listo para cobros, arqueo parcial o cierre de jornada.
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -66,10 +64,10 @@ export function CashierStatusCards({
                 type="button"
                 disabled={processing}
                 onClick={() => onRefresh()}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white hover:bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-800 shadow-2xs transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition cursor-pointer disabled:opacity-50"
                 title="Recargar totales de caja desde el servidor"
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${processing ? "animate-spin" : ""}`} />
+                <RefreshCw className={`h-3.5 w-3.5 text-slate-500 ${processing ? "animate-spin" : ""}`} />
                 Actualizar
               </button>
             )}
@@ -80,10 +78,10 @@ export function CashierStatusCards({
                 setShowCierreForm(next);
                 if (next && onRefresh) onRefresh();
               }}
-              className={`rounded-xl px-4 py-2.5 text-xs font-bold transition shadow-sm active:scale-95 cursor-pointer ${
-                showCierreForm 
-                  ? "bg-slate-700 hover:bg-slate-800 text-white" 
-                  : "bg-rose-600 hover:bg-rose-700 text-white shadow-rose-200/50"
+              className={`rounded-xl px-4 py-2 text-xs font-semibold transition shadow-sm active:scale-95 cursor-pointer ${
+                showCierreForm
+                  ? "bg-slate-700 hover:bg-slate-800 text-white"
+                  : "bg-rose-600 hover:bg-rose-700 text-white"
               }`}
             >
               {showCierreForm ? "Ocultar arqueo" : "Cerrar turno de caja"}

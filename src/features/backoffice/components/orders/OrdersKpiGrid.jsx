@@ -42,14 +42,14 @@ export function OrdersKpiGrid({ cards, currencySymbol }) {
       {kpis.map(({ label, value, icon: Icon, accent, iconBg, iconRing }) => (
         <div
           key={label}
-          className="group flex items-center gap-3.5 rounded-2xl border border-slate-100 bg-white px-4 py-3.5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-px"
+          className="group flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/40 px-3.5 py-2.5 transition-all duration-200 hover:bg-white hover:shadow-sm"
         >
-          <div className={`shrink-0 rounded-xl p-2 ring-1 ${iconBg} ${iconRing}`}>
+          <div className={`shrink-0 rounded-lg p-2 ring-1 ${iconBg} ${iconRing}`}>
             <Icon className={`h-4 w-4 ${accent}`} />
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{label}</p>
-            <p className={`mt-0.5 text-xl font-bold tabular-nums leading-tight ${accent}`}>{value}</p>
+            <p className={`mt-0.5 text-lg font-bold tabular-nums leading-tight ${accent}`}>{value}</p>
           </div>
         </div>
       ))}

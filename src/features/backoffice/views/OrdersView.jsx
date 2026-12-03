@@ -72,7 +72,7 @@ export function OrdersView({ currencySymbol = "C$" }) {
       )}
 
       {/* Card principal: título + KPIs + filtros */}
-      <div className="space-y-5 overflow-hidden rounded-3xl border border-slate-100 bg-white p-5 shadow-sm sm:p-6">
+      <div className="space-y-3.5 overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm sm:p-5">
         <OrdersListHeader onExport={om.handleExport} exporting={om.exporting} />
         <OrdersKpiGrid cards={om.cards} currencySymbol={currencySymbol} />
         <div className="h-px bg-slate-100" aria-hidden />

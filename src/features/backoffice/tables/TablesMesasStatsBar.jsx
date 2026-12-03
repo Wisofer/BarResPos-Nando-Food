@@ -19,47 +19,34 @@ export function TablesMesasStatsBar({
   onReorganizarPlano,
 }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between bg-white/70 backdrop-blur-md border border-slate-100 p-3 rounded-xl shadow-sm">
+    <div className="mb-4 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2.5">
       {/* KPI stats */}
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-50 border border-slate-200/50 px-3.5 py-1.5 text-[11px] font-bold text-slate-600 shadow-sm transition">
-          <span className="h-1.5 w-1.5 rounded-full bg-slate-400"></span>
-          <span>Total: {total}</span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 whitespace-nowrap text-xs font-semibold text-slate-500">
+          {total} {total === 1 ? "mesa" : "mesas"}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 border border-emerald-100/60 px-3.5 py-1.5 text-[11px] font-bold text-emerald-700 shadow-sm transition">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shadow shadow-emerald-500/30"></span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-emerald-200/70 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span>Libres: {libres}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-100/60 px-3.5 py-1.5 text-[11px] font-bold text-rose-700 shadow-sm transition relative">
-          <span className="relative flex h-1.5 w-1.5 items-center justify-center">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-          </span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200/70 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
           <span>Ocupadas: {ocupadas}</span>
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 border border-violet-100/60 px-3.5 py-1.5 text-[11px] font-bold text-violet-750 shadow-sm transition">
-          <span className="h-1.5 w-1.5 rounded-full bg-violet-500 shadow shadow-violet-500/30"></span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-violet-200/70 bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700">
+          <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
           <span>Reservadas: {reservadas}</span>
         </span>
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-bold shadow-sm transition ${
-            cajaAbierta 
-              ? "bg-emerald-50/60 border-emerald-250 text-emerald-800" 
-              : "bg-rose-50/60 border-rose-250 text-rose-800"
-          }`}
-        >
-          <span className="relative flex h-1.5 w-1.5 items-center justify-center">
-            {cajaAbierta && (
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-            )}
-            <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${cajaAbierta ? "bg-emerald-500" : "bg-rose-500"}`}></span>
+        {cajaAbierta === false && (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 text-[11px] font-semibold text-rose-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+            <span>Caja cerrada</span>
           </span>
-          <span>Caja: {cajaAbierta ? "Abierta" : "Cerrada"}</span>
-        </span>
+        )}
       </div>
 
       {/* Control Buttons */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
         {typeof onLayoutModeChange === "function" && enableVistaZonas && enableVistaPlano && (
           <div className="inline-flex rounded-lg border border-slate-200/80 bg-slate-100 p-0.5 shadow-inner">
             <button
@@ -67,8 +54,8 @@ export function TablesMesasStatsBar({
               onClick={() => onLayoutModeChange("zonas")}
               className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-bold transition-all duration-200 ${
                 layoutMode === "zonas" 
-                  ? "bg-white text-slate-800 shadow-sm border border-slate-200/10" 
-                  : "text-slate-650 hover:text-slate-900"
+                  ? "bg-white text-slate-800 shadow-sm" 
+                  : "text-slate-600 hover:text-slate-900"
               }`}
               title="Vista por zonas"
             >
@@ -80,8 +67,8 @@ export function TablesMesasStatsBar({
               onClick={() => onLayoutModeChange("plano")}
               className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[11px] font-bold transition-all duration-200 ${
                 layoutMode === "plano" 
-                  ? "bg-white text-slate-800 shadow-sm border border-slate-200/10" 
-                  : "text-slate-650 hover:text-slate-900"
+                  ? "bg-white text-slate-800 shadow-sm" 
+                  : "text-slate-600 hover:text-slate-900"
               }`}
               title="Vista plano (arrastrar mesas)"
             >
@@ -127,10 +114,10 @@ export function TablesMesasStatsBar({
           <button
             type="button"
             onClick={onToggleMaximize}
-            className="rounded-lg border border-slate-250 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1.5 shadow-sm transition active:scale-95"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
             title="Pantalla completa del plano"
           >
-            <Maximize2 className="h-3.5 sm:h-4 sm:w-4 w-3.5 text-slate-500" />
+            <Maximize2 className="h-3.5 w-3.5 text-slate-500" />
             Ampliar
           </button>
         )}
@@ -140,17 +127,17 @@ export function TablesMesasStatsBar({
             <button
               type="button"
               onClick={onUbicaciones}
-              className="rounded-lg border border-slate-250 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 hover:bg-slate-50 shadow-sm transition active:scale-95 inline-flex items-center gap-1.5"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
             >
-              <Layers className="h-3.5 sm:h-4 sm:w-4 w-3.5 text-slate-500" />
+              <Layers className="h-3.5 w-3.5 text-slate-500" />
               Ubicaciones
             </button>
             <button
               type="button"
               onClick={onNuevaMesa}
-              className="rounded-lg bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 shadow shadow-indigo-150 transition active:scale-95 inline-flex items-center gap-1"
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
             >
-              <Plus className="h-3.5 sm:h-4 sm:w-4 w-3.5" />
+              <Plus className="h-3.5 w-3.5" />
               Nueva mesa
             </button>
           </>

@@ -192,8 +192,36 @@ export function AuditView() {
               abrió la mesa y creó la orden <strong className="text-slate-800 dark:text-slate-200">{details.numero}</strong>
             </span>
           );
-        default:
+        case "CostosActualizados":
+          return (
+            <span>
+              actualizó datos de costos <strong className="text-slate-800 dark:text-slate-200">{details.clave || "general"}</strong>
+              {details.usuario ? ` (por ${details.usuario})` : ""}
+            </span>
+          );
+        default: {
+          if (details && typeof details === "object" && !Array.isArray(details)) {
+            const entries = Object.entries(details)
+              .filter(([k, v]) => v !== null && v !== undefined && v !== "" && k !== "longitudBytes")
+              .slice(0, 4);
+            if (entries.length > 0) {
+              return (
+                <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+                  {entries.map(([k, v]) => (
+                    <span
+                      key={k}
+                      className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                    >
+                      <span className="text-slate-400">{k}:</span>
+                      <span>{typeof v === "object" ? JSON.stringify(v) : String(v)}</span>
+                    </span>
+                  ))}
+                </span>
+              );
+            }
+          }
           return <span className="text-slate-600 dark:text-slate-400">{log.detallesJson}</span>;
+        }
       }
     } catch {
       return <span className="text-slate-600 dark:text-slate-400">{log.detallesJson}</span>;
@@ -204,15 +232,9 @@ export function AuditView() {
     <BackofficePageShell maxWidth="7xl" className="space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h3 className="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <ShieldAlert className="h-6 w-6 text-slate-700 dark:text-slate-300" />
-            Bitácora de Auditoría
-          </h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Historial detallado y trazabilidad de las acciones y seguridad en tiempo real.
-          </p>
-        </div>
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          Historial detallado y trazabilidad de las acciones y seguridad en tiempo real.
+        </p>
         <button
           type="button"
           onClick={fetchLogs}

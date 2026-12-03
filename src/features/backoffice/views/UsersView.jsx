@@ -134,8 +134,8 @@ export function UsersView() {
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold text-slate-800">Usuarios</h2>
-          <button onClick={openCreate} className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700">
+          <p className="text-sm text-slate-500">Administración de cuentas, roles y accesos al sistema</p>
+          <button onClick={openCreate} className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:from-indigo-600 hover:to-indigo-700">
             <Plus className="h-4 w-4" />
             Nuevo usuario
           </button>
@@ -158,38 +158,77 @@ export function UsersView() {
             Filtrar
           </button>
         </div>
-        <div className="space-y-3">
-          {users.length === 0 && <p className="text-sm text-slate-500">No hay usuarios.</p>}
-          {users.map((u, i) => (
-            <article
-              key={u.id || i}
-              className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 sm:flex-row sm:items-center sm:justify-between"
-            >
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800">{u.nombreUsuario || u.nombre || "Usuario"}</p>
-                <p className="text-xs text-slate-500">Nombre: {u.nombreCompleto || "-"} | Rol: {u.rol || "N/D"} | Estado: {u.activo === false ? "Inactivo" : "Activo"}</p>
-              </div>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => openEdit(u)}
-                  title="Editar usuario"
-                  aria-label="Editar usuario"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 text-slate-700 hover:bg-slate-50"
-                >
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={() => setConfirmDeleteUser({ open: true, user: u })}
-                  title="Eliminar usuario"
-                  aria-label="Eliminar usuario"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-rose-200 text-rose-600 hover:bg-rose-50"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
+        {users.length === 0 ? (
+          <p className="py-8 text-center text-sm text-slate-500">No hay usuarios.</p>
+        ) : (
+          <div className="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table className="min-w-full divide-y divide-slate-200/80 text-left text-sm">
+              <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">Usuario</th>
+                  <th className="px-4 py-3">Nombre completo</th>
+                  <th className="px-4 py-3">Rol</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 bg-white">
+                {users.map((u, i) => {
+                  const username = u.nombreUsuario || u.nombre || "Usuario";
+                  const isActive = u.activo !== false;
+                  return (
+                    <tr key={u.id || i} className="transition-colors hover:bg-slate-50/70">
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-600">
+                            {(username[0] || "U").toUpperCase()}
+                          </span>
+                          <span className="font-semibold text-slate-800">{username}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{u.nombreCompleto || "—"}</td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                          {u.rol || "N/D"}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            isActive ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-emerald-500" : "bg-slate-400"}`} />
+                          {isActive ? "Activo" : "Inactivo"}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => openEdit(u)}
+                            title="Editar usuario"
+                            aria-label="Editar usuario"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-50 hover:text-slate-900"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setConfirmDeleteUser({ open: true, user: u })}
+                            title="Eliminar usuario"
+                            aria-label="Eliminar usuario"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-rose-200 text-rose-600 transition hover:bg-rose-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
         <div className="mt-4 flex items-center justify-end gap-2">
           <button disabled={page <= 1} onClick={() => goToPage(page - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Anterior</button>
           <span className="text-xs text-slate-500">Página {page} de {totalPages}</span>

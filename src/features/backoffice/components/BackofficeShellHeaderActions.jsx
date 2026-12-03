@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Maximize2, Minimize2, Package, UserCircle } from "lucide-react";
 import { displayUserName } from "../../../utils/authUser.js";
 import { cn } from "../../../utils/cn.js";
+import { subscribePosRealtimeStatus } from "../services/posRealtime.js";
 
 /**
  * Campana + perfil con paneles. `variant="topbar"` para la franja móvil; `card` para el header de vista en desktop.
@@ -21,8 +22,11 @@ export function BackofficeShellHeaderActions({
   const [isFullscreen, setIsFullscreen] = useState(
     () => Boolean(document.fullscreenElement)
   );
+  const [realtimeConnected, setRealtimeConnected] = useState(false);
   const rootRef = useRef(null);
   const lowStockCount = lowStockItems.length;
+
+  useEffect(() => subscribePosRealtimeStatus(setRealtimeConnected), []);
 
   useEffect(() => {
     const onPointerDown = (e) => {
@@ -48,9 +52,10 @@ export function BackofficeShellHeaderActions({
 
   const isTopbar = variant === "topbar";
   const btnBase =
-    "relative inline-flex shrink-0 items-center justify-center rounded-full text-slate-600 transition-all duration-200 hover:bg-slate-100 hover:text-slate-900 active:scale-95 dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white";
-  const btnSize = "h-12 w-12 min-h-[48px] min-w-[48px]";
-  const btnActive = "bg-slate-200 text-slate-900 dark:bg-slate-700 dark:text-white";
+    "relative inline-flex shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 active:scale-95 cursor-pointer dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white";
+  const btnSize = isTopbar ? "h-10 w-10 min-h-[40px] min-w-[40px]" : "h-9 w-9";
+  const iconSize = isTopbar ? "h-5 w-5" : "h-[18px] w-[18px]";
+  const btnActive = "bg-slate-100 text-slate-900 dark:bg-slate-700 dark:text-white";
 
   const panelClass =
     "z-[100] max-h-[min(24rem,75dvh)] w-[min(22rem,calc(100vw-1.25rem))] overflow-hidden rounded-2xl border border-slate-200/60 bg-white/90 backdrop-blur-xl shadow-2xl shadow-slate-200/40 dark:border-slate-700/50 dark:bg-slate-900/90 dark:shadow-black/30";
@@ -69,7 +74,26 @@ export function BackofficeShellHeaderActions({
   };
 
   return (
-    <div ref={rootRef} className={cn("flex shrink-0 items-center gap-1 sm:gap-2", isTopbar && "touch-manipulation")}>
+    <div ref={rootRef} className={cn("flex shrink-0 items-center gap-1 sm:gap-1.5", isTopbar && "touch-manipulation")}>
+      {!isTopbar && (
+        <span
+          className={cn(
+            "mr-1 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium xl:inline-flex",
+            realtimeConnected
+              ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-700"
+              : "border-slate-200 bg-slate-50 text-slate-500",
+          )}
+          title={realtimeConnected ? "Sincronización en tiempo real activa" : "Modo respaldo automático"}
+        >
+          <span
+            className={cn(
+              "h-1.5 w-1.5 rounded-full",
+              realtimeConnected ? "bg-emerald-500" : "bg-amber-400",
+            )}
+          />
+          {realtimeConnected ? "En vivo" : "Respaldo"}
+        </span>
+      )}
       <button
         type="button"
         onClick={() => void toggleFullscreen()}
@@ -77,9 +101,8 @@ export function BackofficeShellHeaderActions({
         aria-label={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
         title={isFullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
       >
-        {isFullscreen ? <Minimize2 className="h-6 w-6" strokeWidth={1.5} /> : <Maximize2 className="h-6 w-6" strokeWidth={1.5} />}
+        {isFullscreen ? <Minimize2 className={iconSize} strokeWidth={1.75} /> : <Maximize2 className={iconSize} strokeWidth={1.75} />}
       </button>
-      <div className="h-8 w-px bg-slate-200 dark:bg-slate-700" />
       <div className="relative">
         <button
           type="button"
@@ -92,9 +115,9 @@ export function BackofficeShellHeaderActions({
           aria-label="Notificaciones"
           aria-expanded={notifOpen}
         >
-          <Bell className="h-6 w-6" strokeWidth={1.5} />
+          <Bell className={iconSize} strokeWidth={1.75} />
           {lowStockCount > 0 && (
-            <span className="absolute right-0 top-0 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 border-2 border-white text-[11px] font-bold text-white shadow-md shadow-red-500/30">
+            <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">
               {lowStockCount > 9 ? "9+" : lowStockCount}
             </span>
           )}
@@ -157,6 +180,7 @@ export function BackofficeShellHeaderActions({
           </div>
         )}
       </div>
+      <div className="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block dark:bg-slate-700" />
       <div className="relative">
         <button
           type="button"
@@ -164,12 +188,24 @@ export function BackofficeShellHeaderActions({
             setProfileOpen((o) => !o);
             setNotifOpen(false);
           }}
-          className={cn(btnBase, btnSize, profileOpen && btnActive, "touch-manipulation")}
+          className={cn(
+            "inline-flex items-center gap-2 rounded-lg px-2 py-1.5 text-left text-slate-700 transition-colors hover:bg-slate-100 active:scale-95 cursor-pointer",
+            isTopbar && "h-10 px-1.5",
+            profileOpen && "bg-slate-100 text-slate-900",
+            "touch-manipulation",
+          )}
           aria-label="Perfil"
           title="Perfil"
           aria-expanded={profileOpen}
         >
-          <UserCircle className="h-6 w-6" strokeWidth={1.5} />
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+            {(displayUserName(user)?.[0] || "U").toUpperCase()}
+          </span>
+          {!isTopbar && (
+            <span className="hidden max-w-[220px] truncate text-xs font-semibold text-slate-700 sm:inline">
+              {displayUserName(user)}
+            </span>
+          )}
         </button>
         {profileOpen && (
           <div

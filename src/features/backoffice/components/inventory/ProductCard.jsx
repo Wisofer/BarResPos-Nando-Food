@@ -69,11 +69,6 @@ export function ProductCard({ product, currencySymbol, openEdit, openProductHist
             <span className="rounded-full bg-slate-100/80 border border-slate-200/40 px-2 py-0.5 text-[9px] font-bold text-slate-500 uppercase tracking-wide">
               {categoriaLabel}
             </span>
-            {p.codigo && (
-              <span className="font-mono text-[9px] font-bold bg-blue-50 border border-blue-100/50 text-blue-600 rounded-md px-1.5 py-0.5">
-                {p.codigo}
-              </span>
-            )}
           </div>
           {p.talla && (
             <span className="inline-block rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[8px] font-bold text-slate-500">

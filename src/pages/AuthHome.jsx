@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useSnackbar } from "../contexts/SnackbarContext.jsx";
 import { TicketPreviewModal } from "../components/ui/TicketPreviewModal.jsx";
@@ -34,11 +35,11 @@ const AuditView = lazy(() => import("../features/backoffice/views/AuditView.jsx"
 const SIDEBAR_COLLAPSED_KEY = "barrest-sidebar-collapsed";
 const TITLES = {
   dashboard: "Dashboard",
-  orders: "Gestion de pedidos",
-  tables: "Gestion de mesas",
+  orders: "Gestión de pedidos",
+  tables: "Gestión de mesas",
   delivery: "Delivery",
   clients: "Clientes",
-  products: "Gestion de productos",
+  products: "Gestión de productos",
   costs: "Costos, Escandallos & Recetas",
   providers: "Proveedores",
   kitchen: "Cocina",
@@ -314,7 +315,7 @@ export function AuthHome() {
   const showViewHeader = true;
 
   return (
-    <main className="min-h-screen min-w-0 bg-slate-100 p-4 md:p-6">
+    <main className="min-h-screen min-w-0 bg-slate-50 p-3 md:p-4 lg:p-0">
       {isNarrowViewport ? (
         <MobileNav
           open={mobileMenuOpen}
@@ -340,50 +341,61 @@ export function AuthHome() {
       ) : null}
 
       <div
-        className={`grid min-h-0 w-full min-w-0 grid-cols-1 gap-4 min-h-[calc(100dvh-1rem)] md:gap-6 md:min-h-[calc(100dvh-1.5rem)] lg:gap-6 ${
+        className={`grid min-h-0 w-full min-w-0 grid-cols-1 lg:h-screen lg:max-h-screen lg:overflow-hidden ${
           sidebarCollapsed
-            ? "lg:grid-cols-[minmax(0,88px)_minmax(0,1fr)]"
-            : "lg:grid-cols-[minmax(0,260px)_minmax(0,1fr)]"
-        } lg:h-[calc(100vh-2rem)] lg:max-h-[calc(100vh-2rem)]`}
+            ? "lg:grid-cols-[64px_minmax(0,1fr)]"
+            : "lg:grid-cols-[240px_minmax(0,1fr)]"
+        }`}
       >
         <SidebarNav
           collapsed={sidebarCollapsed}
           activeView={activeView}
           onChangeView={openView}
-          onToggle={toggleSidebar}
           onLogout={logout}
           sessionLoading={sessionLoading}
           navItems={navItems}
         />
 
-        <section className="flex h-full min-h-0 min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto hide-scrollbar pb-4 sm:gap-6 lg:max-h-full lg:pb-0 lg:pr-2">
+        <section className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden">
           {showViewHeader && (
-            <header className="shrink-0 rounded-3xl border border-slate-100 bg-white px-5 py-4 shadow-sm sm:px-6 sm:py-5">
-              <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4">
-                <div className="min-w-0 flex-1">
-                  <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-800 sm:text-[22px]">
+            <header className="hidden h-14 shrink-0 items-center justify-between gap-4 border-b border-slate-200/90 bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:flex">
+              <div className="flex min-w-0 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
+                  aria-label={sidebarCollapsed ? "Expandir menú lateral" : "Contraer menú lateral"}
+                  title={sidebarCollapsed ? "Expandir menú" : "Contraer menú"}
+                >
+                  {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+                </button>
+                <div className="h-4 w-px bg-slate-200" />
+                <div className="flex min-w-0 items-baseline gap-2.5">
+                  <h1 className="truncate text-base font-semibold tracking-tight text-slate-900">
                     {TITLES[activeView] || `Hola ${displayUserName(user) || "equipo"} 👋`}
                   </h1>
                   {portalTagline ? (
-                    <p className="mt-1 text-xs text-slate-400 sm:text-sm">{portalTagline}</p>
+                    <span className="hidden truncate text-xs text-slate-400 xl:inline">
+                      {portalTagline}
+                    </span>
                   ) : null}
                 </div>
-                <div className="hidden shrink-0 lg:block">
-                  <BackofficeShellHeaderActions
-                    variant="card"
-                    user={user}
-                    logout={logout}
-                    sessionLoading={sessionLoading}
-                    lowStockItems={lowStockItems}
-                    refreshLowStock={refreshLowStock}
-                    openView={openView}
-                    allowedViewIds={allowedViewIds}
-                  />
-                </div>
+              </div>
+              <div className="shrink-0">
+                <BackofficeShellHeaderActions
+                  variant="card"
+                  user={user}
+                  logout={logout}
+                  sessionLoading={sessionLoading}
+                  lowStockItems={lowStockItems}
+                  refreshLowStock={refreshLowStock}
+                  openView={openView}
+                  allowedViewIds={allowedViewIds}
+                />
               </div>
             </header>
           )}
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto lg:p-5">
             <Suspense
               fallback={
                 <div className="flex flex-1 items-center justify-center p-8 text-sm font-medium text-slate-500">

@@ -19,10 +19,16 @@ export function TablesMesasZonesGrid({
     <div className="space-y-4">
       {zones.map((zone) => (
         <div key={zone.name}>
-          <div className="mb-2 rounded-md bg-amber-200/70 py-1 text-center text-[11px] font-bold uppercase tracking-widest text-amber-900">
-            {zone.name}
+          <div className="mb-3 flex items-center justify-between border-b border-slate-200/80 pb-2">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-indigo-500" />
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">{zone.name}</h3>
+            </div>
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+              {zone.items.length} {zone.items.length === 1 ? "mesa" : "mesas"}
+            </span>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {zone.items.map((table) => (
               <TablesMesaCard
                 key={table.id}

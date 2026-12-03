@@ -15,6 +15,7 @@ const statusStyle = (status) => {
   const s = String(status || "").toLowerCase();
   if (s === "pagado") return "bg-emerald-50 text-emerald-700 ring-emerald-200/60";
   if (s === "cancelado") return "bg-rose-50 text-rose-700 ring-rose-200/60";
+  if (s === "en curso" || s === "pendiente" || s === "abierto") return "bg-amber-50 text-amber-700 ring-amber-200/60";
   if (s === "en cocina") return "bg-orange-50 text-orange-700 ring-orange-200/60";
   if (s === "listo") return "bg-sky-50 text-sky-700 ring-sky-200/60";
   if (s === "entregado") return "bg-blue-50 text-blue-700 ring-blue-200/60";
@@ -114,7 +115,7 @@ export function OrdersListTable({
 
                 {/* Acciones */}
                 <td className="px-3 py-2 align-middle">
-                  <div className="flex items-center justify-end gap-0.5 opacity-70 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center justify-end gap-1">
                     <button
                       type="button"
                       onClick={() => onView(order)}
@@ -125,13 +126,13 @@ export function OrdersListTable({
                       <Eye className="h-[15px] w-[15px]" />
                     </button>
 
-                    {isAdmin && (
+                    {isAdmin && !isEmptyDraft && !isPedidoEstadoBloqueadoParaEdicion(order.status) && (
                       <button
                         type="button"
                         onClick={() => onCancel(order)}
-                        disabled={busyAction || isEmptyDraft || isPedidoEstadoBloqueadoParaEdicion(order.status)}
-                        title="Cancelar"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                        disabled={busyAction}
+                        title="Cancelar pedido"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-rose-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
                       >
                         <XCircle className="h-[15px] w-[15px]" />
                       </button>
