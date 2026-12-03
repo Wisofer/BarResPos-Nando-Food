@@ -3,6 +3,7 @@ import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext";
 import { useSnackbar } from "../contexts/SnackbarContext.jsx";
 import { TicketPreviewModal } from "../components/ui/TicketPreviewModal.jsx";
+import { ConfirmModal } from "../components/ui/ConfirmModal.jsx";
 import { BackofficeShellHeaderActions } from "../features/backoffice/components/BackofficeShellHeaderActions.jsx";
 import { MobileNav } from "../features/backoffice/components/MobileNav.jsx";
 import { SidebarNav } from "../features/backoffice/components/SidebarNav.jsx";
@@ -135,6 +136,8 @@ export function AuthHome() {
     () => localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "true"
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const requestLogout = useCallback(() => setLogoutConfirmOpen(true), []);
   const [isNarrowViewport, setIsNarrowViewport] = useState(
     () => (typeof window !== "undefined" ? window.matchMedia(MOBILE_MQ).matches : true)
   );
@@ -356,14 +359,14 @@ export function AuthHome() {
           setOpen={setMobileMenuOpen}
           activeView={activeView}
           onChangeView={openView}
-          onLogout={logout}
+          onLogout={requestLogout}
           sessionLoading={sessionLoading}
           navItems={navItems}
           topBarEnd={
             <BackofficeShellHeaderActions
               variant="topbar"
               user={user}
-              logout={logout}
+              logout={requestLogout}
               sessionLoading={sessionLoading}
               lowStockItems={lowStockItems}
               refreshLowStock={refreshLowStock}
@@ -385,7 +388,7 @@ export function AuthHome() {
           collapsed={sidebarCollapsed}
           activeView={activeView}
           onChangeView={openView}
-          onLogout={logout}
+          onLogout={requestLogout}
           sessionLoading={sessionLoading}
           navItems={navItems}
         />
@@ -419,7 +422,7 @@ export function AuthHome() {
                 <BackofficeShellHeaderActions
                   variant="card"
                   user={user}
-                  logout={logout}
+                  logout={requestLogout}
                   sessionLoading={sessionLoading}
                   lowStockItems={lowStockItems}
                   refreshLowStock={refreshLowStock}
@@ -442,6 +445,16 @@ export function AuthHome() {
         </section>
       </div>
       <TicketPreviewModal />
+      <ConfirmModal
+        open={logoutConfirmOpen}
+        onClose={() => !sessionLoading && setLogoutConfirmOpen(false)}
+        title="Cerrar sesión"
+        message="¿Estás seguro de que deseas cerrar sesión?"
+        confirmLabel="Cerrar sesión"
+        cancelLabel="Cancelar"
+        loading={sessionLoading}
+        onConfirm={logout}
+      />
     </main>
   );
 }

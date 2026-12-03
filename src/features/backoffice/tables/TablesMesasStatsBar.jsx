@@ -21,27 +21,30 @@ export function TablesMesasStatsBar({
   return (
     <div className="mb-4 flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between rounded-xl border border-slate-200/70 bg-slate-50/60 px-3 py-2.5">
       {/* KPI stats */}
-      <div className="flex flex-wrap items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="mr-1 whitespace-nowrap text-xs font-semibold text-slate-500">
           {total} {total === 1 ? "mesa" : "mesas"}
         </span>
-        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          <span>Libres: {libres}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-          <span>Ocupadas: {ocupadas}</span>
-        </span>
-        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
-          <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
-          <span>Reservadas: {reservadas}</span>
-        </span>
-        {cajaAbierta === false && (
-          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+        {cajaAbierta === false ? (
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-rose-600">
             <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
             <span>Caja cerrada</span>
           </span>
+        ) : (
+          <>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-emerald-200/70 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>Libres: {libres}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-rose-200/70 bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+              <span>Ocupadas: {ocupadas}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-violet-200/70 bg-violet-50 px-2 py-0.5 text-[11px] font-semibold text-violet-700">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-500" />
+              <span>Reservadas: {reservadas}</span>
+            </span>
+          </>
         )}
       </div>
 

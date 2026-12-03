@@ -178,11 +178,6 @@ export function BackofficeShellHeaderActions({
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
             {(displayUserName(user)?.[0] || "U").toUpperCase()}
           </span>
-          {!isTopbar && (
-            <span className="hidden max-w-[220px] truncate text-xs font-semibold text-slate-700 sm:inline">
-              {displayUserName(user)}
-            </span>
-          )}
         </button>
         {profileOpen && (
           <div
