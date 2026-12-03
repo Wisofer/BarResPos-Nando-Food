@@ -1,18 +1,18 @@
 import {
   BarChart3,
   Bike,
-  Calculator,
+  // Calculator,
   ClipboardList,
   Home,
   Package,
   Settings,
   ShieldAlert,
   ShieldUser,
-  SquareTerminal,
   Table,
   Truck,
   Users,
   UtensilsCrossed,
+  Wallet,
 } from "lucide-react";
 
 export const NAV_ITEMS = [
@@ -21,9 +21,9 @@ export const NAV_ITEMS = [
   { id: "orders", label: "Pedidos", icon: ClipboardList, group: "Operación" },
   { id: "delivery", label: "Delivery", icon: Bike, group: "Operación" },
   { id: "kitchen", label: "Cocina", icon: UtensilsCrossed, group: "Operación" },
-  { id: "cashier", label: "Caja", icon: SquareTerminal, group: "Operación" },
+  { id: "cashier", label: "Caja", icon: Wallet, group: "Operación" },
   { id: "products", label: "Productos", icon: Package, group: "Catálogo" },
-  { id: "costs", label: "Costos y Recetas", icon: Calculator, group: "Catálogo" },
+  // { id: "costs", label: "Costos y Recetas", icon: Calculator, group: "Catálogo" },
   { id: "providers", label: "Proveedores", icon: Truck, group: "Catálogo" },
   { id: "clients", label: "Clientes", icon: Users, group: "Catálogo" },
   { id: "reports", label: "Reportes", icon: BarChart3, group: "Sistema" },

@@ -140,21 +140,37 @@ export function UsersView() {
             Nuevo usuario
           </button>
         </div>
-        <div className="mb-4 flex flex-wrap gap-2">
-          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar usuario" className="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
-          <select value={rol} onChange={(e) => setRol(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Buscar usuario…"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50/60 px-3.5 py-2 text-sm text-slate-800 placeholder:text-slate-400 transition focus:bg-white focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100 sm:w-64"
+          />
+          <select
+            value={rol}
+            onChange={(e) => setRol(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-700 focus:bg-white focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          >
             <option value="">Todos los roles</option>
             <option value="Administrador">Administrador</option>
             <option value="Mesero">Mesero</option>
             <option value="Cajero">Cajero</option>
             <option value="Cocinero">Cocinero</option>
           </select>
-          <select value={activo} onChange={(e) => setActivo(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+          <select
+            value={activo}
+            onChange={(e) => setActivo(e.target.value)}
+            className="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2 text-sm text-slate-700 focus:bg-white focus:border-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+          >
             <option value="">Todos</option>
             <option value="true">Activos</option>
             <option value="false">Inactivos</option>
           </select>
-          <button onClick={applyFilters} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+          <button
+            onClick={applyFilters}
+            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
             Filtrar
           </button>
         </div>
@@ -229,11 +245,13 @@ export function UsersView() {
             </table>
           </div>
         )}
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button disabled={page <= 1} onClick={() => goToPage(page - 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Anterior</button>
-          <span className="text-xs text-slate-500">Página {page} de {totalPages}</span>
-          <button disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">Siguiente</button>
-        </div>
+        {totalPages > 1 && (
+          <div className="mt-4 flex items-center justify-end gap-2">
+            <button disabled={page <= 1} onClick={() => goToPage(page - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Anterior</button>
+            <span className="text-xs text-slate-500">Página {page} de {totalPages}</span>
+            <button disabled={page >= totalPages} onClick={() => goToPage(page + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Siguiente</button>
+          </div>
+        )}
       </div>
       {modalOpen && (
         <BackofficeDialog maxWidthClass="max-w-md" onBackdropClick={saving ? undefined : () => setModalOpen(false)}>

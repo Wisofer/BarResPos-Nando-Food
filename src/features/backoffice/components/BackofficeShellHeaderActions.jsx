@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, Maximize2, Minimize2, Package, UserCircle } from "lucide-react";
 import { displayUserName } from "../../../utils/authUser.js";
 import { cn } from "../../../utils/cn.js";
-import { subscribePosRealtimeStatus } from "../services/posRealtime.js";
 
 /**
  * Campana + perfil con paneles. `variant="topbar"` para la franja móvil; `card` para el header de vista en desktop.
@@ -22,11 +21,8 @@ export function BackofficeShellHeaderActions({
   const [isFullscreen, setIsFullscreen] = useState(
     () => Boolean(document.fullscreenElement)
   );
-  const [realtimeConnected, setRealtimeConnected] = useState(false);
   const rootRef = useRef(null);
   const lowStockCount = lowStockItems.length;
-
-  useEffect(() => subscribePosRealtimeStatus(setRealtimeConnected), []);
 
   useEffect(() => {
     const onPointerDown = (e) => {
@@ -75,25 +71,6 @@ export function BackofficeShellHeaderActions({
 
   return (
     <div ref={rootRef} className={cn("flex shrink-0 items-center gap-1 sm:gap-1.5", isTopbar && "touch-manipulation")}>
-      {!isTopbar && (
-        <span
-          className={cn(
-            "mr-1 hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium xl:inline-flex",
-            realtimeConnected
-              ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-700"
-              : "border-slate-200 bg-slate-50 text-slate-500",
-          )}
-          title={realtimeConnected ? "Sincronización en tiempo real activa" : "Modo respaldo automático"}
-        >
-          <span
-            className={cn(
-              "h-1.5 w-1.5 rounded-full",
-              realtimeConnected ? "bg-emerald-500" : "bg-amber-400",
-            )}
-          />
-          {realtimeConnected ? "En vivo" : "Respaldo"}
-        </span>
-      )}
       <button
         type="button"
         onClick={() => void toggleFullscreen()}

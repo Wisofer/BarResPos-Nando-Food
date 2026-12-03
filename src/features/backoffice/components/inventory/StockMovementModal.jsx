@@ -44,7 +44,6 @@ export function StockMovementModal({
   const onClose = () => setStockModalOpen(false);
   const title =
     stockMode === "entrada" ? "Entrada de inventario" : stockMode === "salida" ? "Salida de inventario" : "Ajuste de stock";
-  const modeKey = (stockMode || "entrada").toUpperCase();
 
   return (
     <BackofficeDialog
@@ -53,9 +52,8 @@ export function StockMovementModal({
       panelClassName="sm:mx-auto"
     >
       <form onSubmit={submitStockAction} className={modalFormRootClass}>
-        <h3 className="shrink-0 text-lg font-bold tracking-tight text-slate-800">{title}</h3>
-        <p className="mt-0.5 shrink-0 text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">{modeKey}</p>
-        <p className="mt-1 text-[11px] text-slate-500">Solo productos con &quot;Controlar stock&quot; activo.</p>
+        <h3 className="shrink-0 text-lg font-bold tracking-tight text-slate-900">{title}</h3>
+        <p className="mt-1 text-xs text-slate-500">Solo productos con &quot;Controlar stock&quot; activo.</p>
 
         <div className={cn(modalFormBodyScrollPlainClass, "space-y-4")}>
           <div className="relative min-h-[1rem]">
@@ -281,7 +279,7 @@ export function StockMovementModal({
               onChange={(e) => setStockForm((f) => ({ ...f, observaciones: e.target.value }))}
               className={stockModalTextareaClass}
               rows={2}
-              placeholder="Justificá o detallá el movimiento…"
+              placeholder="Justifica o detalla el movimiento…"
             />
           </label>
         </div>
@@ -290,7 +288,7 @@ export function StockMovementModal({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] w-full flex-1 rounded-xl border border-slate-200 py-3 text-sm font-bold text-slate-500 transition-colors hover:bg-slate-50 sm:min-h-0"
+            className="min-h-[44px] w-full flex-1 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 sm:min-h-0"
             disabled={saving}
           >
             Cancelar
@@ -298,7 +296,7 @@ export function StockMovementModal({
           <button
             type="submit"
             disabled={saving || stockModalLoading}
-            className="min-h-[44px] w-full flex-1 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white shadow-xl shadow-slate-200 transition-all hover:bg-black active:scale-[0.98] disabled:opacity-50 sm:min-h-0"
+            className="min-h-[44px] w-full flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 sm:min-h-0"
           >
             {saving ? "Aplicando…" : "Confirmar"}
           </button>

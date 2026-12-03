@@ -14,25 +14,25 @@ export function CategoriaProductosModal({ open, onClose, loading, categoria, pro
       ) : (
         <div className={tableHorizontalScrollClass}>
           <table className="min-w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="border-b border-slate-200/80 bg-slate-50/70 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-3 py-2">Producto</th>
-                <th className="px-3 py-2">Cantidad</th>
-                <th className="px-3 py-2">Total</th>
+                <th className="px-4 py-2.5">Producto</th>
+                <th className="px-4 py-2.5">Cantidad</th>
+                <th className="px-4 py-2.5 text-right">Total</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {productos.length ? (
                 productos.map((x, i) => (
-                  <tr key={i} className="border-t border-slate-100">
-                    <td className="px-3 py-2">{reporteFilaNombreProductoDesglose(x)}</td>
-                    <td className="px-3 py-2">{x.cantidad ?? x.Cantidad ?? 0}</td>
-                    <td className="px-3 py-2 font-medium">{formatCurrency(reporteFilaMontoDesgloseProducto(x))}</td>
+                  <tr key={i}>
+                    <td className="px-4 py-3 font-medium text-slate-900">{reporteFilaNombreProductoDesglose(x)}</td>
+                    <td className="px-4 py-3 tabular-nums text-slate-600">{x.cantidad ?? x.Cantidad ?? 0}</td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{formatCurrency(reporteFilaMontoDesgloseProducto(x))}</td>
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan={3} className="px-3 py-6 text-center text-slate-500">
+                  <td colSpan={3} className="px-4 py-6 text-center text-slate-500">
                     Sin datos.
                   </td>
                 </tr>

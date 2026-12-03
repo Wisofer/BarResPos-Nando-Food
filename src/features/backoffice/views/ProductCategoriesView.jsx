@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Pencil, Plus, PowerOff, Trash2 } from "lucide-react";
+import { ArrowLeft, ChefHat, Pencil, Plus, PowerOff, Receipt, Trash2, Wine } from "lucide-react";
 import { backofficeApi } from "../services/backofficeApi.js";
 import { BackofficeListSkeletonLoading } from "../components/Skeletons.jsx";
 import { BackofficeDialog } from "../components/BackofficeDialog.jsx";
@@ -15,13 +15,6 @@ function categoriaRequiereBar(c) {
   if (c?.requiereBar !== undefined && c?.requiereBar !== null) return Boolean(c.requiereBar);
   if (c?.RequiereBar !== undefined && c?.RequiereBar !== null) return Boolean(c.RequiereBar);
   return !categoriaRequiereCocina(c);
-}
-
-function formatCatDate(value) {
-  if (!value) return "—";
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleDateString("es-NI", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCategoriesMutated }) {
@@ -214,7 +207,7 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
             <button
               type="button"
               onClick={openCreate}
-              className="inline-flex items-center gap-1 rounded-lg bg-primary-600 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-700"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
               <Plus className="h-3.5 w-3.5" />
               Nueva categoría
@@ -225,7 +218,7 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
 
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <table className="min-w-[900px] w-full text-sm">
+          <table className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3">#</th>
@@ -233,26 +226,25 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
                 <th className="px-4 py-3">Destino Comanda</th>
                 <th className="px-4 py-3">Productos</th>
                 <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3">Fecha creación</th>
                 <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                  <td colSpan={6} className="px-4 py-8 text-center text-slate-500">
                     No hay categorías. Crea una con «Nueva categoría».
                   </td>
                 </tr>
               )}
-              {rows.map(({ c, idx, id, count, reqCocina, reqBar, activo, created }) => (
-                <tr key={id} className={activo ? "bg-white" : "bg-slate-50/80"}>
+              {rows.map(({ c, idx, id, count, reqCocina, reqBar, activo }) => (
+                <tr key={id} className={activo ? "bg-white hover:bg-slate-50/60" : "bg-slate-50/80"}>
                   <td className="px-4 py-3 text-slate-500">{idx + 1}</td>
                   <td className="px-4 py-3">
                     <button
                       type="button"
                       onClick={() => onOpenProducts?.(String(id))}
-                      className="text-left font-semibold text-primary-700 hover:underline"
+                      className="text-left font-semibold text-indigo-600 hover:underline"
                     >
                       {c.nombre || `Categoría ${id}`}
                     </button>
@@ -260,16 +252,19 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
                   </td>
                   <td className="px-4 py-3">
                     {reqCocina ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 border border-amber-200/60">
-                        🍳 Cocina
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 border border-amber-200/60">
+                        <ChefHat className="h-3.5 w-3.5" />
+                        Cocina
                       </span>
                     ) : reqBar ? (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-800 border border-blue-200/60">
-                        🍹 Bar
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-800 border border-blue-200/60">
+                        <Wine className="h-3.5 w-3.5" />
+                        Bar
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
-                        🚫 Solo Cobro (Sin Comanda)
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 border border-slate-200">
+                        <Receipt className="h-3.5 w-3.5" />
+                        Solo Cobro
                       </span>
                     )}
                   </td>
@@ -293,7 +288,6 @@ export function ProductCategoriesView({ onBackToProducts, onOpenProducts, onCate
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{formatCatDate(created)}</td>
                   <td className="px-4 py-3">
                     <div className="flex items-center justify-end gap-1">
                       <button

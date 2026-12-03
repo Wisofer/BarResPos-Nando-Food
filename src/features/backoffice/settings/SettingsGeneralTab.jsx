@@ -2,7 +2,6 @@ import { DollarSign, Pencil } from "lucide-react";
 import { tipoCambioInputTextFromApi } from "../utils/currency.js";
 
 export function SettingsGeneralTab({
-  user,
   tipoCambioInput,
   setTipoCambioInput,
   saveTipoCambioDolar,
@@ -12,22 +11,6 @@ export function SettingsGeneralTab({
 }) {
   return (
     <div className="space-y-6 animate-in fade-in duration-200">
-      <article className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
-            <span className="text-sm font-bold uppercase">
-              {user?.nombreUsuario?.[0] || user?.usuario?.[0] || "U"}
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-bold text-slate-800">
-              {user?.nombreUsuario || user?.usuario || "Usuario"}
-            </h3>
-            <p className="text-xs text-slate-500">{user?.rol || "Administrador"}</p>
-          </div>
-        </div>
-      </article>
-
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
@@ -58,7 +41,7 @@ export function SettingsGeneralTab({
             type="button"
             onClick={() => void saveTipoCambioDolar()}
             disabled={saving}
-            className="shrink-0 rounded-lg bg-blue-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-blue-700 shadow-sm shadow-blue-500/10 transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
+            className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 shadow-sm transition-all duration-200 active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             Guardar tipo de cambio
           </button>

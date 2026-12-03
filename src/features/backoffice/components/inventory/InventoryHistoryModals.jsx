@@ -2,7 +2,6 @@ import { X } from "lucide-react";
 import { BackofficeDialog } from "../BackofficeDialog.jsx";
 import {
   formatMovementDate,
-  movementProductId,
   movementProductLabel,
   movementTipoKind,
 } from "../../utils/inventoryMovementsView.js";
@@ -44,8 +43,8 @@ export function GlobalMovementsModal({ open, onClose, movementRows, productListF
       <div className="flex w-full min-w-0 flex-col">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-xl font-bold tracking-tight text-slate-800 sm:text-2xl">Movimientos de inventario</h3>
-            <p className="mt-1 text-xs text-slate-500">Registros recientes del sistema (nombre resuelto desde el catálogo si el API solo manda el id).</p>
+            <h3 className="text-xl font-bold tracking-tight text-slate-900">Movimientos de inventario</h3>
+            <p className="mt-1 text-xs text-slate-500">Registro reciente de entradas, salidas y ajustes.</p>
           </div>
           <button
             type="button"
@@ -77,29 +76,28 @@ export function GlobalMovementsModal({ open, onClose, movementRows, productListF
                 {movementRows.map((m, i) => {
                   const kind = movementTipoKind(m);
                   const tipo = m.tipo ?? m.Tipo ?? "Desconocido";
-                  const pid = movementProductId(m);
                   const name = movementProductLabel(m, productListForLabel);
                   const ant = m.stockAnterior ?? m.StockAnterior;
                   const nue = m.stockNuevo ?? m.StockNuevo;
+                  const hasStockTrack = ant != null && nue != null && !(Number(ant) === 0 && Number(nue) === 0);
                   return (
                     <tr key={m.id ?? m.Id ?? i} className="hover:bg-slate-50/80">
-                      <td className="whitespace-nowrap px-3 py-2.5 text-[11px] font-bold text-slate-500 sm:px-4">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-xs font-medium text-slate-500 sm:px-4">
                         {formatMovementDate(m) ?? <span className="text-slate-400 italic font-normal">Sin fecha</span>}
                       </td>
                       <td className="px-3 py-2.5 sm:px-4">
                         <span
-                          className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase tracking-tight", badgeClassForKind(kind))}
+                          className={cn("inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-tight", badgeClassForKind(kind))}
                         >
                           {tipo}
                         </span>
                       </td>
                       <td className="px-3 py-2.5 font-semibold text-slate-800 sm:px-4">
                         {name}
-                        {pid != null && <span className="ml-1 text-xs font-normal text-slate-400">#{pid}</span>}
                       </td>
                       <td
                         className={cn(
-                          "px-3 py-2.5 text-right text-sm font-black tabular-nums",
+                          "px-3 py-2.5 text-right text-sm font-bold tabular-nums",
                           kind === "entrada" && "text-emerald-600",
                           kind === "salida" && "text-red-600",
                           kind === "ajuste" && "text-sky-600"
@@ -111,7 +109,7 @@ export function GlobalMovementsModal({ open, onClose, movementRows, productListF
                         {movimientoDetalle(m)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right text-xs tabular-nums text-slate-500 sm:px-4">
-                        {ant != null && nue != null ? `${ant} → ${nue}` : <span className="text-slate-400 italic font-normal">N/A</span>}
+                        {hasStockTrack ? `${ant} → ${nue}` : <span className="text-slate-400">—</span>}
                       </td>
                     </tr>
                   );
@@ -190,7 +188,7 @@ export function ProductHistoryModal({ open, onClose, historyRows, selectedProduc
                         {kind === "entrada" && cant != null && cant !== "" && !Number.isNaN(Number(cant)) ? `+${cant}` : (cant != null ? String(cant) : <span className="text-slate-400 italic font-normal">N/A</span>)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right text-xs tabular-nums text-slate-500 sm:px-4">
-                        {ant != null && nue != null ? `${ant} → ${nue}` : <span className="text-slate-400 italic font-normal">N/A</span>}
+                        {ant != null && nue != null && !(Number(ant) === 0 && Number(nue) === 0) ? `${ant} → ${nue}` : <span className="text-slate-400">—</span>}
                       </td>
                     </tr>
                   );
@@ -199,13 +197,15 @@ export function ProductHistoryModal({ open, onClose, historyRows, selectedProduc
             </table>
           )}
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-6 w-full min-h-11 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white shadow-xl transition hover:bg-slate-800 active:scale-[0.98] sm:min-h-0"
-        >
-          Cerrar
-        </button>
+        <div className="mt-5 flex justify-end">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl border border-slate-200 bg-white px-5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
+          >
+            Cerrar
+          </button>
+        </div>
       </div>
     </BackofficeDialog>
   );

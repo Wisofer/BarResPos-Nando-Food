@@ -157,7 +157,7 @@ export function ClientsView() {
         </div>
 
         <div>
-          <label className="group relative inline-flex min-h-[44px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-500 transition-all duration-200 focus-within:border-indigo-300 focus-within:bg-white focus-within:shadow-md sm:w-[320px]">
+          <label className="group relative inline-flex min-h-[42px] w-full items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-500 transition-all duration-200 focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-100 sm:w-[360px]">
             <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
             <input
               value={search}
@@ -204,10 +204,10 @@ export function ClientsView() {
                         <span className={`font-semibold ${c.nombre ? "text-slate-900" : "text-slate-400 italic"}`}>{c.nombre || "Sin nombre"}</span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 tabular-nums text-slate-600">{c.telefono || <span className="text-slate-400 italic font-normal">Sin teléfono</span>}</td>
+                    <td className="px-5 py-4 tabular-nums text-slate-600">{c.telefono || <span className="text-slate-400">—</span>}</td>
                     <td className="px-5 py-4 text-center">{renderPedidosBadge(c.pedidosCount)}</td>
-                    <td className="px-5 py-4 max-w-[280px] break-words whitespace-pre-wrap text-slate-700">{c.direccion || <span className="text-slate-400 italic font-normal">Sin dirección</span>}</td>
-                    <td className="px-5 py-4 max-w-[220px] break-words text-xs text-slate-500 whitespace-pre-wrap">{c.observaciones || <span className="text-slate-400 italic font-normal">Sin observaciones</span>}</td>
+                    <td className="px-5 py-4 max-w-[280px] break-words whitespace-pre-wrap text-slate-700">{c.direccion || <span className="text-slate-400">—</span>}</td>
+                    <td className="px-5 py-4 max-w-[220px] break-words text-xs text-slate-500 whitespace-pre-wrap">{c.observaciones || <span className="text-slate-400">—</span>}</td>
                     <td className="px-5 py-4 text-right">
                       <div className="flex justify-end gap-1.5">
                         <button
