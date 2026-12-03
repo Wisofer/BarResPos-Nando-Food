@@ -3,10 +3,16 @@ export const getApiUrl = () => {
   if (window.location.protocol === "file:") {
     return "http://localhost:5000";
   }
-  // En desarrollo (Vite), necesita URL absoluta al backend de desarrollo
+  // En desarrollo (Vite): si se abre desde otro dispositivo en la LAN (ej. teléfono), usar proxy de Vite ("")
   if (import.meta.env.DEV) {
-    const raw = import.meta.env.VITE_API_URL || "http://localhost:5000";
-    return raw.replace(/\/+$/, "");
+    if (import.meta.env.VITE_API_URL) {
+      return import.meta.env.VITE_API_URL.replace(/\/+$/, "");
+    }
+    const host = window.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") {
+      return "";
+    }
+    return "http://localhost:5000";
   }
   // En producción web (tablet navegador), usa URL relativa (mismo origen)
   return "";
